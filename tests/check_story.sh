@@ -27,7 +27,8 @@ int main() {
     if (op[0] == 'n') next(t);
     if (op[0] == 'p') previous(t);
     if (op[0] == 'R') restart(t);
-    printf("%d %d|", t.round, t.current);
+    bool fresh; const int up = upNext(t, &fresh);
+    printf("%d %d %d %d|", t.round, t.current, up, fresh ? 1 : 0);
     for (int i = 0; i < t.n; ++i) printf("%s:%d:%d ", t.e[i].name, t.e[i].init, t.e[i].out ? 1 : 0);
     printf("\n");
   }

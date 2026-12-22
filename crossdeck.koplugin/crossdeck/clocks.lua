@@ -106,7 +106,8 @@ function Clocks.status(k)
         return string.format("%s: %d vs %d, %d", r, math.floor(k.filled / 4), k.dice[1], k.dice[2])
     end
     local ticks = k.filled % 4
-    return string.format("%d BOXES, %d TICK%s", math.floor(k.filled / 4), ticks, ticks == 1 and "" or "S")
+    local boxes = math.floor(k.filled / 4)
+    return string.format("%d BOX%s, %d TICK%s", boxes, boxes == 1 and "" or "ES", ticks, ticks == 1 and "" or "S")
 end
 
 function Clocks.sizeLabel(k)

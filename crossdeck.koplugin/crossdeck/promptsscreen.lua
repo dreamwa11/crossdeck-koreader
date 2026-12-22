@@ -9,6 +9,7 @@ The decks are .txt files in a "prompts" folder in KOReader's home folder
 example deck, so the format explains itself.
 --]]--
 
+local Folder = require("crossdeck/folder")
 local Prompts = require("crossdeck/prompts")
 local UI = require("crossdeck/ui")
 local UIManager = require("ui/uimanager")
@@ -21,38 +22,11 @@ local ROWS = 7
 function PromptsScreen:folder()
     local p = self.state.prompts
     if p.folder and lfs.attributes(p.folder, "mode") == "directory" then return p.folder end
-    local home = require("apps/filemanager/filemanagerutil").getDefaultDir()
-    return home:gsub("/$", "") .. "/prompts"
+    return Folder.inHome("prompts")
 end
 
--- The .txt files in the folder, A to Z. An empty or missing folder gets the
--- example deck.
 function PromptsScreen:scan()
-    local dir = self:folder()
-    if lfs.attributes(dir, "mode") ~= "directory" then lfs.mkdir(dir) end
-    local function list()
-        local files = {}
-        if lfs.attributes(dir, "mode") == "directory" then
-            for name in lfs.dir(dir) do
-                if name:sub(1, 1) ~= "." and name:match("%.[tT][xX][tT]$")
-                    and lfs.attributes(dir .. "/" .. name, "mode") == "file" then
-                    table.insert(files, name)
-                end
-            end
-        end
-        table.sort(files, function(a, b) return a:lower() < b:lower() end)
-        return files
-    end
-    local files = list()
-    if #files == 0 then
-        local f = io.open(dir .. "/" .. Prompts.EXAMPLE_NAME, "w")
-        if f then
-            f:write(Prompts.EXAMPLE)
-            f:close()
-            files = list()
-        end
-    end
-    self.files = files
+    self.files = Folder.files(self:folder(), Prompts.EXAMPLE_NAME, Prompts.EXAMPLE)
 end
 
 function PromptsScreen:onInit()

@@ -1,4 +1,4 @@
--- Cards, Tarot, Hit Points and Clocks. Usage: luajit tests/tools_test.lua
+-- Cards, Tarot, Hit Points, Clocks, and what My tables keeps. Usage: luajit tests/tools_test.lua
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -70,4 +70,51 @@ assert(k.filled == 16 and k.result == nil)
 k.size = 4 -- epic: one tick a mark
 Clocks.tick(k, 1)
 assert(Clocks.status(k) == "4 BOXES, 1 TICK")
+k.filled = 4
+assert(Clocks.status(k) == "1 BOX, 0 TICKS")
+
+-- Dice by kind: smallest die first, in the order picked.
+local Dice = require("crossdeck/dice")
+assert(Dice.grouped({ pick = { 3, 1, 3 }, value = { 3, 4, 8 } }) == "4 | 3 8")
+
+-- My tables: which oracles show. The last one stays on.
+local MyTables = require("crossdeck/mytables")
+local o = MyTables.newOptions()
+for i = 1, 5 do assert(MyTables.toggle(o, i)) end
+assert(not MyTables.toggle(o, 6) and MyTables.shows(o, 6) and MyTables.visible(o, 1) == 6)
+assert(MyTables.toggle(o, 2) and MyTables.visible(o, 1) == 2 and MyTables.visible(o, 3) == 6)
+o.mine, o.total, o.file, o.table = true, false, "My valley.txt", "Who?"
+for i = 1, 8 do MyTables.keepRoll(o, "4 | " .. i) end
+local b = MyTables.readOptions(o)
+assert(b.mine and not b.total and b.file == o.file and #b.rolls == 6 and b.rolls[6] == "4 | 8" and not b.hidden.scifi
+    and b.hidden.recluse)
+-- A save from before My tables, one from a newer version, one with all hidden.
+b = MyTables.readOptions(nil)
+assert(b.total and not b.mine and next(b.hidden) == nil and #MyTables.validLog(nil) == 0)
+b = MyTables.readOptions({ hidden = { sparkle = true, recluse = true }, glitter = 1 })
+assert(b.hidden.recluse and not b.hidden.sparkle)
+local all = {}
+for _, n in ipairs(MyTables.ORACLES) do all[n] = true end
+assert(next(MyTables.readOptions({ hidden = all }).hidden) == nil)
+
+-- The log: thirty rolls kept, set among the readings by when they came.
+local lib, rolls, readings = MyTables.newLibrary(), {}, {}
+MyTables.scan(lib, "T.txt", "a\nb\nc\n")
+local function roll(n) MyTables.add(rolls, MyTables.look(lib.table[1], n)) end
+local function read(name) table.insert(readings, name) MyTables.readingLogged(rolls) end
+read("r1") roll(1) roll(2) read("r2") roll(3)
+local order = {}
+for _, e in ipairs(MyTables.merged(readings, rolls)) do table.insert(order, e.reading or e.roll.text) end
+assert(table.concat(order, " ") == "c r2 b a r1")
+table.insert(rolls, { number = 5 })
+assert(#MyTables.validLog(rolls) == 3, "nonsense costs only its own line")
+rolls[4] = nil
+for _ = 1, 40 do roll(1) end
+assert(#rolls == MyTables.LOG)
+
+-- Every number a table can roll, and a d66 only shows sixes.
+for _ = 1, 500 do
+    local v = MyTables.rollNumber({ style = "d66", sides = 66 })
+    assert(v >= 11 and v <= 66 and v % 10 >= 1 and v % 10 <= 6)
+end
 print("tools: ok")

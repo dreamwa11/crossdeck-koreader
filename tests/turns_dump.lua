@@ -40,6 +40,7 @@ for _ = 1, tonumber(arg[3]) or 1200 do
     print(line)
     local parts = {}
     for _, e in ipairs(t.e) do table.insert(parts, e.name .. ":" .. e.init .. ":" .. (e.out and 1 or 0) .. " ") end
-    out:write(t.round, " ", t.current - 1, "|", table.concat(parts), "\n")
+    local up, newRound = Turns.upNext(t)
+    out:write(t.round, " ", t.current - 1, " ", (up or 0) - 1, " ", newRound and 1 or 0, "|", table.concat(parts), "\n")
 end
 out:close()

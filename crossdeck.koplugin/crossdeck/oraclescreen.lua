@@ -1,12 +1,15 @@
 --[[--
-The Oracle, as CrossDeck draws it: the newest reading in a card (its genre a
-switch in the header), a row of odds to ask at, a grid of tables to roll on,
-the last two readings, then back, log and again. The log lists the readings
-newest first, in full, a page at a time.
+The Oracle, as CrossDeck draws it: the newest reading in a card, a row of odds
+to ask at, a grid of tables to roll on, the last two readings, then back, log
+and again. The key in the header opens the list of oracles; My tables is one
+of them (mytablesscreen.lua). The log lists every oracle's readings and My
+tables' rolls newest first, in full, a page at a time.
 --]]--
 
 local Engines = require("crossdeck/engines")
+local MyTables = require("crossdeck/mytables")
 local Oracle = require("crossdeck/oracle")
+local Tables = require("crossdeck/mytablesscreen")
 local UI = require("crossdeck/ui")
 local UIManager = require("ui/uimanager")
 
@@ -16,7 +19,8 @@ local OPSE_FIRST = 2 -- SCENE: the One Page Solo Engine's grid runs SCENE .. HEX
 
 local GENRE_CHIP = { "FANTASY", "SCI-FI", "MYSTERY", "ONE PAGE", "RECLUSE" }
 
-local function credit(genre)
+local function credit(genre, mine)
+    if mine then return "Your own tables, from " .. Tables.dir() end
     if genre == Oracle.ONEPAGE then return "One Page Solo Engine by Karl Hendricks, CC BY-SA 4.0" end
     if genre == Oracle.RECLUSE then return "Recluse by Graven Utterance, CC BY 4.0" end
     return "Oracle tables: Ironsworn by Shawn Tomkin, CC BY 4.0"
@@ -26,9 +30,91 @@ local OracleScreen = UI.Canvas:extend{
     name = "crossdeck_oracle",
 }
 
+-- The oracle in use may have been hidden; then the next one that shows is.
+function OracleScreen:onInit()
+    self:useOracle(MyTables.visible(self.state.options, self:current()))
+end
+
 function OracleScreen:changed()
     if self.save then self.save() end
     self:refresh()
+end
+
+--- A built-in oracle answered: My tables' rolls know how many readings came
+-- after them.
+function OracleScreen:answered()
+    MyTables.readingLogged(self.state.rolls)
+    self:changed()
+end
+
+-- ---- which oracle ------------------------------------------------------------------
+
+--- The oracle in use, as MyTables.ORACLES numbers them.
+function OracleScreen:current()
+    return self.state.options.mine and MyTables.MINE or self.state.oracle.genre + 1
+end
+
+function OracleScreen:useOracle(which)
+    self.focus = nil
+    self.state.options.mine = which == MyTables.MINE
+    if which == MyTables.MINE then
+        self.tablePage = nil
+        self:readTables()
+    else
+        self.state.oracle.genre = which - 1
+    end
+end
+
+--- Picks one from the list; one that was off comes back on.
+function OracleScreen:pickOracle(which)
+    local o = self.state.options
+    if not MyTables.shows(o, which) then MyTables.toggle(o, which) end
+    self:useOracle(which)
+    if self.save then self.save() end
+end
+
+--- Shows or hides one. False when it is the last one showing.
+function OracleScreen:showOracle(which)
+    local o = self.state.options
+    if not MyTables.toggle(o, which) then return false end
+    local now = self:current()
+    if not MyTables.shows(o, now) then self:useOracle(MyTables.visible(o, now)) end
+    if self.save then self.save() end
+    return true
+end
+
+function OracleScreen:openOracles()
+    self:readTables() -- for how many tables there are
+    UIManager:show(Tables.Oracles:new{ state = self.state, parent = self }, "ui")
+end
+
+-- ---- My tables ---------------------------------------------------------------------
+
+--- Reads the tables folder, once a visit.
+function OracleScreen:readTables()
+    if not self.library then self.library = Tables.read() end
+end
+
+function OracleScreen:rollOn(index)
+    local t = self.library.table[index]
+    MyTables.add(self.state.rolls, MyTables.look(t, MyTables.rollNumber(t)))
+    local o = self.state.options
+    o.file, o.table = self.library.file[t.file], t.name
+    self:changed()
+end
+
+function OracleScreen:turnPage(by)
+    self.tablePage = (self.shownPage - 1 + by) % self.pages + 1
+    self:refresh()
+end
+
+function OracleScreen:openCheck()
+    UIManager:show(Tables.Check:new{ library = self.library, parent = self }, "ui")
+end
+
+function OracleScreen:onSwipeDirection(dir)
+    if not self.state.options.mine or (self.pages or 1) < 2 then return end
+    if dir == "west" then self:turnPage(1) elseif dir == "east" then self:turnPage(-1) end
 end
 
 -- ---- what the keys do (CrossDeck's TabletopActivity) ----------------------------
@@ -44,7 +130,7 @@ function OracleScreen:ask(i)
         o.odds = i
         Oracle.consult(o, nil, 0)
     end
-    self:changed()
+    self:answered()
 end
 
 function OracleScreen:consult(kind)
@@ -54,12 +140,19 @@ function OracleScreen:consult(kind)
     else
         Oracle.consult(o, nil, kind)
     end
-    self:changed()
+    self:answered()
 end
 
 --- The last reading again, from its own engine and genre.
 function OracleScreen:again()
     local o = self.state.oracle
+    if self.state.options.mine then
+        -- The last table again, wherever it is in the list now.
+        local index = MyTables.find(self.library, self.state.options.file, self.state.options.table)
+        self.tablePage = nil
+        if index then self:rollOn(index) end
+        return
+    end
     local last = o.log[#o.log]
     if not last then return end
     if last.genre == Oracle.ONEPAGE then
@@ -72,13 +165,7 @@ function OracleScreen:again()
         Oracle.consult(o, nil, last.kind)
         o.genre = now
     end
-    self:changed()
-end
-
-function OracleScreen:nextGenre()
-    local o = self.state.oracle
-    o.genre = (o.genre + 1) % #GENRE_CHIP
-    self:changed()
+    self:answered()
 end
 
 function OracleScreen:openLog()
@@ -134,10 +221,11 @@ local function logLine(c, x, y, w, h, r)
 end
 
 function OracleScreen:draw(c)
+    if self.state.options.mine then return Tables.draw(self, c) end
     local o = self.state.oracle
-    local W, H, m = c.W, c.H, UI.MARGIN
+    local W, m = c.W, UI.MARGIN
     local cw = W - 2 * m
-    UI.header(c, "ORACLE", nil, { GENRE_CHIP[o.genre + 1], function() self:nextGenre() end })
+    UI.header(c, "ORACLE", nil, { GENRE_CHIP[o.genre + 1], function() self:openOracles() end })
     local barY = UI.bottomBar(c, "LOG", function() self:openLog() end,
         "AGAIN", function() self:again() end, #o.log > 0)
     local last = o.log[#o.log]
@@ -254,18 +342,27 @@ local function logEntry(c, r, x, y, w, draw)
     return h + ENTRY_GAP
 end
 
-function Log:pages(c, top, room)
-    local o = self.state.oracle
-    local starts, used = {}, room
-    for i = 1, #o.log do
-        local h = logEntry(c, o.log[#o.log + 1 - i], 0, 0, c.W - 2 * UI.MARGIN, false)
-        if used + h > room and (used > 0 or #starts == 0) then
-            table.insert(starts, i)
-            used = 0
-        end
-        used = used + h
+-- One of My tables' rolls, as logEntry does a reading: the table and what it
+-- said on one line when they fit, else a line for the table and the words
+-- under it.
+local function rollEntry(c, r, x, y, w, draw)
+    local t, b = MyTables.title(r), MyTables.body(r)
+    local line = MyTables.brief(r)
+    local one = c:textWidth(line, UI.TILE) <= w
+    if not one then line = r.table end
+    if draw then c:text(x, y, w, HEAD_H, line, c:fit(line, w, { UI.BUTTON, UI.TILE }), { align = "left" }) end
+    local h = HEAD_H
+    if not one then h = h + c:para(x, y + h, w, nil, t, UI.TILE, { measure = not draw }) end
+    if b ~= "" then h = h + c:para(x, y + h, w, nil, b, UI.TILE, { measure = not draw }) end
+    if draw then
+        c:text(x, y + h, w, BODY_LINE, MyTables.meta(r), UI.TILE, { align = "left", color = UI.GREY, regular = true })
     end
-    return starts
+    return h + BODY_LINE + ENTRY_GAP
+end
+
+local function entry(c, e, x, y, w, draw)
+    if e.roll then return rollEntry(c, e.roll, x, y, w, draw) end
+    return logEntry(c, e.reading, x, y, w, draw)
 end
 
 function Log:draw(c)
@@ -274,24 +371,27 @@ function Log:draw(c)
     local barY = c.H - UI.BAR_H - 12
     local creditY = barY - 32
     local top = UI.HEADER_H + 20
-    local starts = self:pages(c, top, creditY - 8 - top)
+    local entries = MyTables.merged(o.log, self.state.rolls)
+    local starts = Tables.paginate(#entries, creditY - 8 - top,
+        function(i) return entry(c, entries[i], 0, 0, W - 2 * m, false) end)
     local pages = #starts
     if pages > 0 then self.page = self.page % pages else self.page = 0 end
-    UI.header(c, "ORACLE LOG", pages > 1 and string.format("%d/%d", self.page + 1, pages) or tostring(#o.log))
-    if #o.log == 0 then
-        c:text(m, 280, W - 2 * m, 60, "Nothing asked yet.", UI.UI)
+    UI.header(c, "ORACLE LOG", pages > 1 and string.format("%d/%d", self.page + 1, pages) or nil)
+    if #entries == 0 then
+        c:para(m + 20, 270, W - 2 * m - 40, 90, "Nothing yet. Ask, or roll on a table.", UI.UI,
+            { align = "center", bold = true })
     else
         local first = starts[self.page + 1]
-        local stop = starts[self.page + 2] or (#o.log + 1)
+        local stop = starts[self.page + 2] or (#entries + 1)
         local y = top
         for i = first, stop - 1 do
-            local h = logEntry(c, o.log[#o.log + 1 - i], m, y, W - 2 * m, true)
+            local h = entry(c, entries[i], m, y, W - 2 * m, true)
             c:fill(m, y + h - ENTRY_GAP / 2, W - 2 * m, 1, UI.GREY)
             y = y + h
         end
     end
     -- CC BY asks for the credit where the tables are used.
-    c:text(m, creditY, W - 2 * m, 22, credit(o.genre), UI.TILE, { regular = true })
+    c:text(m, creditY, W - 2 * m, 22, credit(o.genre, self.state.options.mine), UI.TILE, { regular = true })
     UI.bottomBar(c, "CLEAR", function() self:confirmClear() end,
         pages > 1 and (self.page + 1 < pages and "NEXT" or "FIRST") or "DONE",
         function()
@@ -316,6 +416,7 @@ function Log:confirmClear()
         ok_text = "Clear",
         ok_callback = function()
             self.state.oracle.log = {}
+            self.state.rolls = {}
             self.page = 0
             if self.save then self.save() end
             self:refresh()

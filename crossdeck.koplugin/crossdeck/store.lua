@@ -11,6 +11,7 @@ local Clocks = require("crossdeck/clocks")
 local Dice = require("crossdeck/dice")
 local HP = require("crossdeck/hitpoints")
 local Map = require("crossdeck/mapcrawl")
+local MyTables = require("crossdeck/mytables")
 local Oracle = require("crossdeck/oracle")
 local Prompts = require("crossdeck/prompts")
 local Turns = require("crossdeck/turns")
@@ -59,6 +60,10 @@ function Store.open()
         oracle = Oracle.new()
     end
     state.oracle = oracle
+    -- My tables: its rolls and settings are kept apart, so a file from before
+    -- it reads the same, and an older version still reads this one.
+    state.rolls = MyTables.validLog(settings:readSetting("rolls"))
+    state.options = MyTables.readOptions(settings:readSetting("options"))
     return settings, state
 end
 
@@ -74,6 +79,8 @@ function Store.save(settings, state)
     settings:saveSetting("map", state.map)
     settings:saveSetting("prompts", state.prompts)
     settings:saveSetting("oracle", state.oracle)
+    settings:saveSetting("rolls", state.rolls)
+    settings:saveSetting("options", state.options)
     settings:flush()
 end
 

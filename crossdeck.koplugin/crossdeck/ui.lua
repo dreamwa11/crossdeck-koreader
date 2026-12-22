@@ -446,14 +446,16 @@ function Canvas:trackBoxes(x, y, w, h, ticks)
             -- The strokes, in pixels.
             local X, Y = self.dimen.x + self:px(bx), self.dimen.y + self:px(y)
             local W, H = self:px(bx + bw) - self:px(bx), self:px(y + h) - self:px(y)
-            local p, t = self:px(4), math.max(2, self:px(3))
-            local rows = H - 2 * p
-            for i = 0, rows - 1 do
-                local dx = math.floor((W - 2 * p - t) * i / rows)
-                if k >= 1 then self.bb:paintRect(X + p + dx, Y + p + i, t, 1, UI.BLACK) end -- "\"
-                if k >= 2 then self.bb:paintRect(X + W - p - t - dx, Y + p + i, t, 1, UI.BLACK) end -- "/"
+            local p, t = self:px(4), math.max(2, self:px(h < 24 and 2 or 3))
+            -- Along the longer side, so a flat box gets whole lines too.
+            local iw, ih = W - 2 * p - t, H - 2 * p - t
+            local n = math.max(iw, ih, 1)
+            for i = 0, n do
+                local dx, dy = math.floor(iw * i / n), math.floor(ih * i / n)
+                if k >= 1 then self.bb:paintRect(X + p + dx, Y + p + dy, t, t, UI.BLACK) end -- "\"
+                if k >= 2 then self.bb:paintRect(X + W - p - t - dx, Y + p + dy, t, t, UI.BLACK) end -- "/"
             end
-            if k >= 3 then self.bb:paintRect(X + p, Y + math.floor(H / 2) - 1, W - 2 * p, t, UI.BLACK) end
+            if k >= 3 then self.bb:paintRect(X + p, Y + math.floor((H - t) / 2), W - 2 * p, t, UI.BLACK) end
         end
     end
 end
@@ -533,17 +535,19 @@ end
 
 UI.TITLE_H = 72
 
---- "‹ Title", large on paper; tapping it goes back. Returns where the
+--- "‹ Title", large on paper; the chevron goes back, and the title opens the
+-- list of tools unless it is `plain` (a name, not a tool's). Returns where the
 -- screen starts under it.
-function UI.storyTitle(c, title, back)
+function UI.storyTitle(c, title, back, plain)
+    local switch = c.switchTool and not plain
     local m = UI.MARGIN
-    local room = c.W - 2 * m - 22 - (c.switchTool and 30 or 0)
+    local room = c.W - 2 * m - 22 - (switch and 30 or 0)
     local size = c:fit(title, room, { UI.DISPLAY, UI.UI })
     c:text(m - 4, 14, 26, 50, "‹", UI.DISPLAY)
     c:text(m + 22, 12, room, 54, title, size, { align = "left" })
     -- The chevron goes back; the title, with its triangle, opens the list of tools.
     c:hot(m - 10, 8, 36, UI.TITLE_H - 14, back or function() c:onClose() end)
-    if c.switchTool then
+    if switch then
         local tw = math.min(c:textWidth(title, size), room)
         c:triangleDown(m + 22 + tw + 10, 34, 14, 8, UI.BLACK)
         c:hot(m + 30, 8, tw + 30, UI.TITLE_H - 14, function() c:switchTool() end)

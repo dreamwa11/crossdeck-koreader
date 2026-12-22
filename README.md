@@ -5,7 +5,7 @@ Tabletop tools for solo roleplaying, from the
 [KOReader](https://koreader.rocks) plugin: so Kobo, Kindle, PocketBook and other
 readers that run KOReader can use them too.
 
-![All nine tools on a 1072x1448 screen](docs/screenshots.png)
+![All nine tools, and the Oracle on My tables, on a 1072x1448 screen](docs/screenshots.png)
 
 **Status: early, and not yet tried on a real e-reader.** It is tested in
 KOReader's own desktop build (2026.07.1) at several screen sizes; if you try it
@@ -22,22 +22,28 @@ All nine of CrossDeck's tabletop and story tools:
   are Pamela Colman Smith's 1909 drawings, with each card's name under it.
 - **Dice**: tap a die kind to add it (d4, d6, d8, d10, d12, d20, d100, up to
   twelve), ROLL rolls them all. Tap a die in the tray to take it away. The last
-  six totals stay underneath.
+  six totals stay underneath. The TOTAL switch turns the adding-up off and
+  shows each kind of die by itself (4 | 3 8), for games that set one kind
+  against another.
 - **Oracle**: ask a yes/no question at five odds (10% to 90%), or roll on a
   table: spark, detail, twist, person, place, clue, danger, chance, fight. The
-  switch at the top changes the tables: Ironsworn (fantasy), Starforged
+  key at the top opens a list of oracles: Ironsworn (fantasy), Starforged
   (sci-fi), CrossDeck's small-town mystery tables, the One Page Solo Engine,
-  or Recluse. LOG keeps the last fifty readings in full; AGAIN rolls the last
+  Recluse, and My tables. Pick the one to use, and turn off the ones you don't
+  want to see. LOG keeps the last fifty readings in full; AGAIN rolls the last
   one again.
+- **My tables**: roll tables of your own, as one more oracle, from plain .txt
+  files. See [Your own roll tables](#your-own-roll-tables).
 - **Hit Points**: one, two or three counters with -1, -5, +1 and +5, a
   starting value, and a name you type in (tap the name).
 - **Clocks**: up to four clocks of 4, 6 or 8 slices, and Ironsworn progress
   tracks with a rank, MARK and a progress roll.
 - **Prompts**: decks of writing or play prompts from .txt files, dealt one at
   a time, in order or shuffled. See below.
-- **Turns**: initiative order for a fight or a scene: add people, set their
-  initiative (or roll a d20), mark someone out, and pass the turn round by
-  round.
+- **Turns**: initiative order for a fight or a scene. A card says whose turn it
+  is and who comes next; Next turn passes it on and counts the rounds. Tap a
+  name to set their initiative or roll a d20 for it, rename them, or put them
+  out of the fight.
 - **Map Crawl**: a 7x8 map you light square by square as you explore it, as a
   dungeon or as wilds.
 
@@ -58,6 +64,49 @@ in it. **Folder** on the Prompts list picks another folder.
 Every other line is one prompt. Blank lines are skipped, and a leading
 "- ", "* " or "12. " is dropped, so a list copied from elsewhere works.
 ```
+
+## Your own roll tables
+
+Put plain .txt files in a folder called `tables` in KOReader's home folder
+(where your books are; the list of oracles says exactly where), open the
+Oracle, tap the key in its corner and choose **My tables**. The files are the
+same as CrossDeck's, so they work on both. One file can hold as many tables as
+you like:
+
+```text
+# A line starting with # is a note, and never shows.
+
+## Weather
+01-40 Clear and still
+41-80 A thin, steady rain
+81-95 Fog. You hear the river before you see it.
+96-00 Roll twice, and both are true
+
+## Who is on the road?
+A tinker with a squeaking cart
+Two sisters who are not speaking
+A soldier walking home without boots
+```
+
+- `##` starts a table and names it. Lines before the first one make a table
+  named after the file.
+- **With numbers in front**, a line covers that number or range, and the die is
+  the highest number in the table. `6 Rain`, `6. Rain` and `01-05 Rain` all
+  work, and 00 is 100.
+- **Without numbers**, every line is as likely as the next.
+- A table numbered 11 to 66 in sixes (11-16, 21-26 and so on) is a **d66**: two
+  six-sided dice, read one after the other.
+- When the words themselves start with a number, put `- ` in front:
+  `- 3 wolves`.
+
+Every roll is on its own, so a result can come up again. It shows the number
+rolled as well as the result, and goes in the Oracle's log with the rest. If a
+file has gaps, overlaps or a line it can't use, the Oracle lists what and where,
+and everything else still rolls. An empty `tables` folder gets an example file
+to start from.
+
+There is room for 120 tables in 32 files, 64 KB each. Save them as UTF-8 text;
+Greek, Cyrillic and other letters show as they are.
 
 ## Install
 
@@ -101,10 +150,12 @@ is still there next time.
 
 **Readers with buttons** (PocketBook Basic Lux, older Kindles and others): a
 ring shows which key is chosen. The D-pad moves it, OK presses that key, and
-the page buttons turn pages where a tool has them (the oracle's log, prompts).
-Menu closes a tool (back to the CrossDeck menu if you came from there), and so does Back where there is one; on readers with only
-a few buttons, Left also closes it once there is nothing further left. On a
-touch screen the ring stays hidden until an arrow key is pressed.
+the page buttons turn pages where a tool has them (the oracle's log, your
+tables, prompts) and pass the turn in Turns. Menu closes a tool (back to the
+CrossDeck menu if you came from there), and so does Back where there is one; on
+readers with only a few buttons, Left also closes it once there is nothing
+further left. On a touch screen the ring stays hidden until an arrow key is
+pressed.
 
 ## Credits
 
@@ -120,9 +171,9 @@ under ABOUT on the CrossDeck menu. The code is MIT.
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state.
-- `tests/check_oracle.sh /path/to/crossdeck` and `tests/check_story.sh
-  /path/to/crossdeck` compare the Oracle, Turns, Map Crawl and Prompts with
-  CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
+- `tests/check_oracle.sh`, `tests/check_story.sh` and `tests/check_tables.sh`,
+  each with `/path/to/crossdeck`, compare the Oracle, Turns, Map Crawl, Prompts
+  and My tables with CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
   tests/tools_test.lua` check the rest.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
   `oracle_tables.lua`, and `tools/gen_art.py` makes the card art from

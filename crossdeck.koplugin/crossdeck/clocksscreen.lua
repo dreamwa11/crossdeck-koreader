@@ -22,11 +22,17 @@ function ClocksScreen:draw(c)
     UI.header(c, "CLOCKS")
     local barY = c.H - UI.BAR_H - 12
     local top, gap = 88, 10
-    -- CrossDeck's bands are 150 tall; on a shorter screen four still fit.
+    -- CrossDeck's bands are 150 tall; on a shorter screen the trackers there
+    -- are share the height.
+    local count = math.max(#list, 1)
     local addH = #list < Clocks.MAX and 52 + gap or 0
-    local bandH = math.min(150, (barY - 12 - top - addH - (Clocks.MAX - 1) * gap) / Clocks.MAX)
-    local k = bandH / 150
-    local rowH = 46 * math.max(k, 0.85)
+    local bandH = math.min(150, (barY - 12 - top - addH - (count - 1) * gap) / count)
+    -- 0 for the tightest band (four on a 3:4 screen), 1 for a full one: the
+    -- name's top, the keys' height and the room under them grow with it.
+    local k = math.max(0, math.min(1, (bandH - 108) / 42))
+    local nameY, nameH = 4 + 4 * k, 26 + 8 * k
+    local rowH, under = 36 + 10 * k, 7 + 5 * k
+    local small = k < 0.5
     for i, t in ipairs(list) do
         local y = top + (i - 1) * (bandH + gap)
         local bx, bw = m, W - 2 * m
@@ -34,7 +40,8 @@ function ClocksScreen:draw(c)
         local radius = math.floor((bandH - 26) / 2)
         local left = clock and bx + 14 + 2 * radius + 14 or bx + 14
         c:stroke(bx, y, bw, bandH, 2, UI.BLACK, 12)
-        c:text(left, y + 8 * k, bx + bw - 14 - left, 34 * k, Clocks.name(t), UI.UI * math.max(k, 0.85),
+        local ry = y + bandH - rowH - under
+        c:text(left, y + nameY, bx + bw - 14 - left, nameH, Clocks.name(t), small and UI.UI * 0.9 or UI.UI,
             { align = "left" })
         local status = Clocks.status(t)
         if clock then
@@ -45,16 +52,18 @@ function ClocksScreen:draw(c)
                     if Clocks.tick(t, 1) then self:changed() end
                 end, true)
             end
-            c:text(left, y + 40 * k, bx + bw - 14 - left, 28 * k, status, UI.BUTTON * math.max(k, 0.85),
-                { align = "left" })
+            local sy = y + nameY + nameH
+            c:text(left, sy, bx + bw - 14 - left, math.min(28, ry - sy - 4), status,
+                small and UI.BUTTON * 0.9 or UI.BUTTON, { align = "left" })
         else
-            c:trackBoxes(bx + 14, y + 46 * k, bw - 28, 34 * k, t.filled)
+            -- The boxes take what is left, and always stop 16 above the keys.
+            local by = y + nameY + nameH + 2
+            c:trackBoxes(bx + 14, by, bw - 28, math.min(34, ry - 16 - by), t.filled)
             local sw = c:textWidth(status, UI.BUTTON)
-            c:text(bx + bw - 14 - sw, y + 8 * k, sw, 34 * k, status, UI.BUTTON, { align = "right" })
+            c:text(bx + bw - 14 - sw, y + nameY, sw, nameH, status, UI.BUTTON, { align = "right" })
         end
         local rx = clock and left or bx + 14
         local rw = bx + bw - 14 - rx
-        local ry = y + bandH - rowH - 12 * k
         if self.editing then
             -- Name, size and remove.
             local xw = 52

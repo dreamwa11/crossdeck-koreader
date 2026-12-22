@@ -25,9 +25,10 @@ local function status(id, s)
         return #s.tarot.deck.order .. " of " .. s.tarot.deck.size .. " left"
     elseif id == "dice" then
         local d = s.dice
-        if d.rolled then return "Last roll: " .. Dice.total(d) end
+        if d.rolled then return s.options.total and "Last roll: " .. Dice.total(d) or Dice.grouped(d) end
         return #d.pick > 0 and "Ready to roll" or "No dice picked"
     elseif id == "oracle" then
+        if s.options.mine then return s.options.table ~= "" and s.options.table or "Pick a table" end
         local last = s.oracle.log[#s.oracle.log]
         return last and Oracle.title(last) or "Ask a question"
     elseif id == "hp" then

@@ -69,6 +69,19 @@ function Dice.roll(d, rng)
     d.rolled = true
 end
 
+--- The values by kind, smallest die first: "4 | 3 8" for a d6 and two d10s.
+function Dice.grouped(d)
+    local groups = {}
+    for k = 0, #Dice.NAMES - 1 do
+        local values = {}
+        for i, kind in ipairs(d.pick) do
+            if kind == k then table.insert(values, tostring(d.value[i] or 0)) end
+        end
+        if #values > 0 then table.insert(groups, table.concat(values, " ")) end
+    end
+    return table.concat(groups, " | ")
+end
+
 --- How many of each kind: counts[kind] for kind 0..6.
 function Dice.counts(d)
     local counts = {}

@@ -91,6 +91,17 @@ function Turns.next(t)
     until not t.e[t.current].out
 end
 
+--- Who has the turn after this one (the first, before anyone has): what
+-- next() would give, without giving it. nil when everyone is out. The second
+-- result says whether the round goes up on the way.
+function Turns.upNext(t)
+    for i = t.current + 1, t.current + #t.e do
+        local at = (i - 1) % #t.e + 1
+        if not t.e[at].out then return at, i > #t.e end
+    end
+    return nil, false
+end
+
 --- The turn goes back one; before the first, to the end of the last round.
 function Turns.previous(t)
     if not anyIn(t) or t.current == 0 then return end
