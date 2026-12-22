@@ -1,0 +1,68 @@
+# In step with CrossDeck
+
+This plugin follows the tabletop and story tools of
+[CrossDeck](https://github.com/dreamwa11/crossdeck), branch `main`.
+
+| | |
+| --- | --- |
+| **Up to date with** | `825703771650a09757da645a8de8a1b05cf1b199` |
+| **CrossDeck version** | 1.19.0 (2026-12-22) |
+| **Plugin version** | 0.3.0 |
+
+"Up to date" means that every change to the files below, up to that commit, is
+in the plugin or was left out on purpose. Update this table and the log at the
+end with each sync.
+
+## What follows what
+
+Plugin files are in `crossdeck.koplugin/crossdeck/`. CrossDeck's are in
+`src/apps_local/tabletop/` (T) and `src/apps_local/story/` (S).
+
+| Screen | Plugin: screen | Plugin: rules | CrossDeck: screen | CrossDeck: rules |
+| --- | --- | --- | --- | --- |
+| Menu | `homescreen.lua` | | T `TabletopScreens.cpp` (`status`, `buildMenu`) | |
+| Cards | `cardsscreen.lua`, `cardart.lua` | `cards.lua` | T `TabletopScreens.cpp` (`buildCards`) | T `TabletopCore` |
+| Tarot | `cardsscreen.lua`, `cardart.lua` | `cards.lua` | T `TabletopScreens.cpp` (`buildTarot`) | T `TabletopCore` |
+| Dice | `dicescreen.lua` | `dice.lua` | T `TabletopScreens.cpp` (`buildDice`, `diceGroups`) | T `TabletopCore` |
+| Oracle, its log | `oraclescreen.lua` | `oracle.lua`, `engines.lua`, `oracle_tables.lua` | T `TabletopScreens.cpp` (`buildOracle`, `buildOracleLog`) | T `TabletopOracle`, `TabletopEngines`, `OracleTables.h` |
+| My tables, Oracles, Check files | `mytablesscreen.lua` | `mytables.lua`, `folder.lua` | T `TabletopScreens.cpp` (`buildMyTables`, `buildOracles`, `buildCheckFiles`) | T `MyTables` |
+| Hit Points | `hpscreen.lua` | `hitpoints.lua` | T `TabletopScreens.cpp` (`buildHitPoints`) | T `TabletopCore` |
+| Clocks | `clocksscreen.lua` | `clocks.lua` | T `TabletopScreens.cpp` (`buildClocks`) | T `TabletopCore` |
+| Prompts | `promptsscreen.lua` | `prompts.lua`, `folder.lua` | S `PromptsActivity.cpp` | S `PromptsCore` |
+| Turns | `turnsscreen.lua` | `turns.lua` | S `TurnsActivity.cpp` | S `TurnsCore` |
+| Map Crawl | `mapscreen.lua` | `mapcrawl.lua` | S `MapCrawlActivity.cpp` | S `MapCrawlCore` |
+
+What a tap does, for every screen from T, is in T `TabletopActivity.cpp`.
+
+Shared by several screens:
+
+| Plugin | CrossDeck |
+| --- | --- |
+| `ui.lua` (header, keys, bars, story titles) | T `TabletopScreens.cpp`, S `StoryUi.cpp` |
+| `store.lua` (what is saved, and checking it) | the save and load code in the `Core` files, `MyTables` and `TabletopActivity.cpp` |
+| the story tools' words | `lib/I18n/translations/english.yaml` (`STR_STORY_*`) |
+| `art/`, made by `tools/gen_art.py` | T `art/` |
+| `icons/` | T `art/` (dice, crystal ball), S `MapCrawlIcons.h` |
+| `oracle_tables.lua`, made by `tools/gen_oracle_tables.py` | T `OracleTables.h` |
+| the examples in `prompts.lua` and `mytables.lua` | S `PromptsCore.cpp`, `examples/tables/` |
+| `credits.lua`, `THIRD-PARTY-NOTICES.md` | T `art/ATTRIBUTION.md` |
+| README: the tools, "Your own roll tables" | README: the same parts |
+
+## Different on purpose
+
+A sync leaves these as they are.
+
+- `main.lua`, the CrossDeck menu's layout, the **Go to** list, gestures, and the
+  focus ring for readers with buttons are the plugin's own.
+- Layouts are fitted to screens shorter than CrossDeck's (from 480x640 units).
+- The `tables` and `prompts` folders are in KOReader's home folder, and the app
+  shows where; CrossDeck has them at the top of the card.
+- Letters outside English need no stand-in font here.
+- The plugin numbers people in Turns without a limit; CrossDeck's one-byte
+  counter can swap ties after 256 additions.
+
+## Log
+
+| Date | CrossDeck | Plugin | Ported | Skipped |
+| --- | --- | --- | --- | --- |
+| 2026-12-22 | `8257037` | 0.3.0 | My tables, the list of oracles, the dice TOTAL switch, the new Turns, more room in Clocks | the web and Dessen versions, the device's shelf |
