@@ -29,9 +29,15 @@ All nine of CrossDeck's tabletop and story tools:
   table: spark, detail, twist, person, place, clue, danger, chance, fight. The
   key at the top opens a list of oracles: Ironsworn (fantasy), Starforged
   (sci-fi), CrossDeck's small-town mystery tables, the One Page Solo Engine,
-  Recluse, and My tables. Pick the one to use, and turn off the ones you don't
+  Recluse, Mythic GME 2e, and My tables. Pick the one to use, and turn off the ones you don't
   want to see. LOG keeps the last fifty readings in full; AGAIN rolls the last
   one again.
+- **Mythic GME 2e**: *Mythic Game Master Emulator Second Edition* by Tana
+  Pigeon, as one more oracle: the Fate Chart at all nine odds, each showing its
+  chance at the current Chaos Factor; scenes that go as expected, altered or
+  interrupted; random events with their focus; all 47 Meaning Tables; and the
+  Threads and Characters lists that events draw on. Unofficial, and
+  [under its own license](#mythic-is-not-mit).
 - **My tables**: roll tables of your own, as one more oracle, from plain .txt
   files. See [Your own roll tables](#your-own-roll-tables).
 - **Hit Points**: one, two or three counters with -1, -5, +1 and +5, a
@@ -160,10 +166,28 @@ pressed.
 ## Credits
 
 Ironsworn's oracle tables by Shawn Tomkin (CC BY 4.0); the One Page Solo Engine
-by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0); the
+by Karl Hendricks (CC BY-SA 4.0); Recluse by Graven Utterance (CC BY 4.0);
+Mythic Game Master Emulator Second Edition by Tana Pigeon, Word Mill Games
+([www.wordmillgames.com](https://www.wordmillgames.com), CC BY-NC 4.0); the
 tarot by Pamela Colman Smith (public domain); suits and the joker from
 game-icons.net (CC BY 3.0); Map Crawl's marks and the menu's icons from Lucide (ISC). Full credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the plugin
 under ABOUT on the CrossDeck menu. The code is MIT.
+
+### Mythic is not MIT
+
+The text and numbers of *Mythic Game Master Emulator Second Edition* by Tana
+Pigeon, Word Mill Games ([www.wordmillgames.com](https://www.wordmillgames.com)),
+are used under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+They are in a folder of their own, `crossdeck.koplugin/mythic/`, with its
+license note beside them.
+
+**That folder is not covered by this plugin's MIT license, and may not be sold.**
+The plugin and its release zip contain it, so those may not be sold either, or
+put on a device for sale. To build something you can sell, take Mythic out first.
+
+This plugin is unofficial, and is not made or endorsed by Word Mill Games. None
+of the book's art, layout or design is used. If you like it, get the book: it
+explains how to play with all of this, and has a good deal more in it.
 
 ## Working on it
 
@@ -171,10 +195,12 @@ under ABOUT on the CrossDeck menu. The code is MIT.
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state.
-- `tests/check_oracle.sh`, `tests/check_story.sh` and `tests/check_tables.sh`,
-  each with `/path/to/crossdeck`, compare the Oracle, Turns, Map Crawl, Prompts
-  and My tables with CrossDeck's C++; `luajit tests/dice_test.lua` and `luajit
-  tests/tools_test.lua` check the rest.
+- `tests/check_oracle.sh`, `tests/check_story.sh`, `tests/check_tables.sh` and
+  `tests/check_mythic.sh`, each with `/path/to/crossdeck`, compare the Oracle,
+  Turns, Map Crawl, Prompts, My tables and Mythic with CrossDeck's C++; `luajit
+  tests/dice_test.lua`, `tests/tools_test.lua` and `tests/mythic_test.lua` check
+  the rest.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
-  `oracle_tables.lua`, and `tools/gen_art.py` makes the card art from
+  `oracle_tables.lua`, `tools/gen_mythic.py` makes `mythic/` from its
+  `mythic.txt`, and `tools/gen_art.py` makes the card art from
   CrossDeck's; run them again when CrossDeck's change.

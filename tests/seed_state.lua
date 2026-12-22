@@ -3,7 +3,8 @@
 -- SEED, words with commas between, changes parts of it: mine (the oracle on My
 -- tables), grouped (Dice with TOTAL off), clocks3 and clocks4 (that many
 -- trackers, tracks among them; odd leaves 1 and 3 ticks), ready (Turns before the fight), ten (ten
--- people), nobody (an empty list), old (a file from before My tables).
+-- people), nobody (an empty list), old (a file from before My
+-- tables), mythic (the oracle on Mythic; its own save goes beside OUT).
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -29,6 +30,7 @@ local lib = MyTables.newLibrary()
 MyTables.scan(lib, MyTables.EXAMPLE_NAME, MyTables.EXAMPLE)
 for i, n in ipairs({ 82, 3, 24, 55 }) do MyTables.add(rolls, MyTables.look(lib.table[({ 1, 2, 3, 1 })[i]], n)) end
 options.mine = seed.mine or false
+options.mythic = seed.mythic or false
 options.file, options.table = MyTables.EXAMPLE_NAME, "Weather on the road"
 local o = Oracle.new()
 for kind = 0, 9 do Oracle.consult(o, nil, kind) end
@@ -78,3 +80,30 @@ local f = assert(io.open(arg[1], "w"))
 f:write("return " .. dump({ version = 1, dice = d, oracle = o, cards = cards, tarot = tarot, hp = hp, clocks = clocks,
     turns = turns, map = map, options = not seed.old and options or nil, rolls = not seed.old and rolls or nil }, "") .. "\n")
 f:close()
+
+-- Mythic's own file: CrossDeck's test state, or none.
+local mythic = arg[1]:gsub("crossdeck%.lua$", "crossdeck_mythic.lua")
+os.remove(mythic)
+os.remove(mythic .. ".old")
+if seed.mythic then
+    f = assert(io.open(mythic, "w"))
+    f:write(string.format("return { save = %q }\n", [[
+mythic 1
+chaos 6
+thread 1 Find the ancient tomb
+thread 2 Get home before winter
+thread 3 Who burned the mill?
+character 1 The Marlowe Gang
+character 2 Dr. Okafor
+character 3 The pharmacy
+character 4 The Marlowe Gang
+character 5 Stray dog
+character 6 Åke Sjöberg
+character 7 Dr. Okafor
+roll 5 0 5 6 0 0 0 0 0 0 0 0 
+roll 3 17 6 0 0 0 37 71 0 0 0 0 
+roll 1 0 6 3 0 0 0 0 6 0 0 0 
+roll 0 4 6 44 33 4 37 78 0 0 0 0 The Marlowe Gang
+]]))
+    f:close()
+end

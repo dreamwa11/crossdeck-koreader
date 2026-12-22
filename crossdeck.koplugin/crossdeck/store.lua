@@ -1,7 +1,9 @@
 --[[--
 Where CrossDeck keeps its state: settings/crossdeck.lua in KOReader's
 settings folder. Each tool's part is checked when it is read, so a file from
-another version starts that tool afresh instead of breaking it.
+another version starts that tool afresh instead of breaking it. Mythic has a
+file of its own, settings/crossdeck_mythic.lua, holding the text CrossDeck
+saves; versions without it never touch it.
 --]]--
 
 local DataStorage = require("datastorage")
@@ -12,6 +14,7 @@ local Dice = require("crossdeck/dice")
 local HP = require("crossdeck/hitpoints")
 local Map = require("crossdeck/mapcrawl")
 local MyTables = require("crossdeck/mytables")
+local Mythic = require("crossdeck/mythic")
 local Oracle = require("crossdeck/oracle")
 local Prompts = require("crossdeck/prompts")
 local Turns = require("crossdeck/turns")
@@ -64,6 +67,9 @@ function Store.open()
     -- it reads the same, and an older version still reads this one.
     state.rolls = MyTables.validLog(settings:readSetting("rolls"))
     state.options = MyTables.readOptions(settings:readSetting("options"))
+    state.mythicFile = LuaSettings:open(DataStorage:getSettingsDir() .. "/crossdeck_mythic.lua")
+    state.mythic = Mythic.parse(state.mythicFile:readSetting("save"))
+    state.mythicSaved = Mythic.serialize(state.mythic)
     return settings, state
 end
 
@@ -82,6 +88,13 @@ function Store.save(settings, state)
     settings:saveSetting("rolls", state.rolls)
     settings:saveSetting("options", state.options)
     settings:flush()
+    -- Written only when it changed.
+    local mythic = Mythic.serialize(state.mythic)
+    if mythic ~= state.mythicSaved then
+        state.mythicFile:saveSetting("save", mythic)
+        state.mythicFile:flush()
+        state.mythicSaved = mythic
+    end
 end
 
 return Store

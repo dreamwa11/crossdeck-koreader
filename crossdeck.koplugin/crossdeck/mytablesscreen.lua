@@ -170,7 +170,7 @@ end
 local NAMES = {
     { "Fantasy", "Ironsworn and Delve" }, { "Sci-Fi", "Starforged" }, { "Mystery", "Small-town mystery" },
     { "One Page Solo Engine", "A whole GM on one page" }, { "Recluse", "White die against black die" },
-    { "My tables" },
+    { "Mythic GME 2e", "Fate Chart, chaos, scenes, events" }, { "My tables" },
 }
 
 local function many(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
@@ -186,9 +186,10 @@ function Oracles:draw(c)
         UIManager:close(self)
         s:openLog()
     end, "DONE", function() self:onClose() end, true)
-    local gap, keyW = 8, 80
-    local top, note = UI.HEADER_H + 12, 78
-    local h = math.min(80, (barY - note - top - 5 * gap) / 6)
+    local gap, keyW = 6, 80
+    local top, note = UI.HEADER_H + 10, 66
+    local count = #NAMES
+    local h = math.min(72, (barY - note - top - (count - 1) * gap) / count)
     local now = s:current()
     for i, name in ipairs(NAMES) do
         local y = top + (i - 1) * (h + gap)
@@ -196,8 +197,8 @@ function Oracles:draw(c)
         local sub = name[2] or many(#s.library.table, "table") .. " in " .. many(#s.library.file, "file")
         c:fill(m, y, w, h, UI.WHITE, 10)
         c:stroke(m, y, w, h, i == now and 4 or 2, UI.BLACK, 10)
-        c:text(m + 16, y + h * 0.08, w - 32, h * 0.52, name[1], UI.UI, { align = "left" })
-        c:text(m + 16, y + h * 0.57, w - 32, h * 0.34, sub, UI.TILE, { align = "left", regular = true })
+        c:text(m + 16, y + h * 0.06, w - 32, h * 0.52, name[1], UI.UI, { align = "left" })
+        c:text(m + 16, y + h * 0.56, w - 32, h * 0.36, sub, UI.TILE, { align = "left", regular = true })
         c:hot(m, y, w, h, function()
             s:pickOracle(i)
             self:onClose()
@@ -208,7 +209,8 @@ function Oracles:draw(c)
         end)
         if i == now then c.defaultFocus = { x = m, y = y } end
     end
-    c:para(m, top + 6 * (h + gap) + 2, W - 2 * m, barY - 6 - (top + 6 * (h + gap) + 2),
+    local noteY = top + count * (h + gap)
+    c:para(m, noteY, W - 2 * m, barY - 4 - noteY,
         "Tap a name to use it. OFF takes it out of the oracle; its log stays. One stays on.\n"
         .. "My tables are the .txt files in " .. Screens.dir(), UI.TILE)
 end

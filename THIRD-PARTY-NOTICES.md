@@ -1,6 +1,6 @@
 # Third-party content
 
-The plugin's code is MIT (see LICENSE). The tables, procedures and art it
+The plugin's code is MIT (see LICENSE); the `mythic/` folder is not. The tables, procedures and art it
 carries come from CrossDeck (github.com/dreamwa11/crossdeck) and keep the
 licences they have there.
 
@@ -26,6 +26,15 @@ https://gravenutterance.com/2019/03/24/recluse-solo-engine/, licensed CC BY
 4.0. Its dice procedure is implemented in `engines.lua`; when the dice are
 equal, the hint for what the question got wrong comes from the One Page Solo
 Engine's random event.
+
+**Mythic Game Master Emulator Second Edition** by Tana Pigeon, Word Mill Games,
+https://www.wordmillgames.com, licensed
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Its Fate Chart,
+Event Focus, Scene Adjustment and Meaning Tables are in
+`crossdeck.koplugin/mythic/`, made by `tools/gen_mythic.py` from CrossDeck's
+`mythic.txt` and rearranged for a small screen. They are not covered by the MIT
+license, and neither they nor the plugin and release zip that contain them may
+be sold. Unofficial; not endorsed by Word Mill Games.
 
 **Art** (`crossdeck.koplugin/icons/` and `crossdeck.koplugin/art/`, made from
 CrossDeck's `src/apps_local/tabletop/art/` by `tools/gen_art.py`):

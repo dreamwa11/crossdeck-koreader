@@ -80,9 +80,9 @@ assert(Dice.grouped({ pick = { 3, 1, 3 }, value = { 3, 4, 8 } }) == "4 | 3 8")
 -- My tables: which oracles show. The last one stays on.
 local MyTables = require("crossdeck/mytables")
 local o = MyTables.newOptions()
-for i = 1, 5 do assert(MyTables.toggle(o, i)) end
-assert(not MyTables.toggle(o, 6) and MyTables.shows(o, 6) and MyTables.visible(o, 1) == 6)
-assert(MyTables.toggle(o, 2) and MyTables.visible(o, 1) == 2 and MyTables.visible(o, 3) == 6)
+for i = 1, 6 do assert(MyTables.toggle(o, i)) end
+assert(not MyTables.toggle(o, 7) and MyTables.shows(o, 7) and MyTables.visible(o, 1) == 7)
+assert(MyTables.toggle(o, 2) and MyTables.visible(o, 1) == 2 and MyTables.visible(o, 3) == 7)
 o.mine, o.total, o.file, o.table = true, false, "My valley.txt", "Who?"
 for i = 1, 8 do MyTables.keepRoll(o, "4 | " .. i) end
 local b = MyTables.readOptions(o)
@@ -93,6 +93,14 @@ b = MyTables.readOptions(nil)
 assert(b.total and not b.mine and next(b.hidden) == nil and #MyTables.validLog(nil) == 0)
 b = MyTables.readOptions({ hidden = { sparkle = true, recluse = true }, glitter = 1 })
 assert(b.hidden.recluse and not b.hidden.sparkle)
+-- Settings from before Mythic: it shows, and nothing else changes.
+b = MyTables.readOptions({ hidden = { fantasy = true, scifi = true, mystery = true, onepage = true, recluse = true },
+    mine = true, total = true, file = "a.txt", table = "b" })
+assert(MyTables.shows(b, MyTables.MYTHIC) and MyTables.inUse(b, 0) == MyTables.MINE and MyTables.ORACLES[MyTables.MINE] == "mytables")
+b = MyTables.readOptions({ mine = false, mythic = true })
+assert(MyTables.inUse(b, 2) == MyTables.MYTHIC and MyTables.inUse(MyTables.newOptions(), 2) == 3)
+b = MyTables.readOptions({ mine = true, mythic = true })
+assert(b.mine and not b.mythic)
 local all = {}
 for _, n in ipairs(MyTables.ORACLES) do all[n] = true end
 assert(next(MyTables.readOptions({ hidden = all }).hidden) == nil)
@@ -106,6 +114,20 @@ read("r1") roll(1) roll(2) read("r2") roll(3)
 local order = {}
 for _, e in ipairs(MyTables.merged(readings, rolls)) do table.insert(order, e.reading or e.roll.text) end
 assert(table.concat(order, " ") == "c r2 b a r1")
+-- Mythic's among them.
+local Mythic = require("crossdeck/mythic")
+local my = Mythic.new()
+readings, rolls = {}, {}
+local function say(name) table.insert(readings, name) MyTables.readingLogged(rolls) Mythic.readingLogged(my) end
+local function throw(n) roll(n) Mythic.rollLogged(my) end
+say("r1") Mythic.words(my, 0) throw(1) say("r2") Mythic.scene(my) Mythic.words(my, 1) throw(2) say("r3") Mythic.event(my)
+order = {}
+for _, e in ipairs(MyTables.merged(readings, rolls, my.log)) do
+    table.insert(order, e.reading or e.roll and e.roll.text or "m" .. e.mythic.kind)
+end
+assert(table.concat(order, " ") == "m2 r3 b m3 m1 r2 a m3 r1", table.concat(order, " "))
+rolls = {}
+for n = 1, 3 do roll(n) end
 table.insert(rolls, { number = 5 })
 assert(#MyTables.validLog(rolls) == 3, "nonsense costs only its own line")
 rolls[4] = nil

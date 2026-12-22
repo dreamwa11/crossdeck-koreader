@@ -5,9 +5,9 @@ This plugin follows the tabletop and story tools of
 
 | | |
 | --- | --- |
-| **Up to date with** | `825703771650a09757da645a8de8a1b05cf1b199` |
-| **CrossDeck version** | 1.19.0 (2026-12-22) |
-| **Plugin version** | 0.3.0 |
+| **Up to date with** | `95ea1c95172673687db7d364547b954be0f99c34` |
+| **CrossDeck version** | 1.20.0 (2026-12-22) |
+| **Plugin version** | 0.4.0 |
 
 "Up to date" means that every change to the files below, up to that commit, is
 in the plugin or was left out on purpose. Update this table and the log at the
@@ -26,6 +26,7 @@ Plugin files are in `crossdeck.koplugin/crossdeck/`. CrossDeck's are in
 | Dice | `dicescreen.lua` | `dice.lua` | T `TabletopScreens.cpp` (`buildDice`, `diceGroups`) | T `TabletopCore` |
 | Oracle, its log | `oraclescreen.lua` | `oracle.lua`, `engines.lua`, `oracle_tables.lua` | T `TabletopScreens.cpp` (`buildOracle`, `buildOracleLog`) | T `TabletopOracle`, `TabletopEngines`, `OracleTables.h` |
 | My tables, Oracles, Check files | `mytablesscreen.lua` | `mytables.lua`, `folder.lua` | T `TabletopScreens.cpp` (`buildMyTables`, `buildOracles`, `buildCheckFiles`) | T `MyTables` |
+| Mythic GME 2e, its Words and Lists | `mythicscreen.lua` | `mythic.lua`; the text in `../mythic/` | T `TabletopScreens.cpp` (`buildMythic`, `buildMythicWords`, `buildMythicLists`) | T `Mythic`, `mythic/mythic.txt` |
 | Hit Points | `hpscreen.lua` | `hitpoints.lua` | T `TabletopScreens.cpp` (`buildHitPoints`) | T `TabletopCore` |
 | Clocks | `clocksscreen.lua` | `clocks.lua` | T `TabletopScreens.cpp` (`buildClocks`) | T `TabletopCore` |
 | Prompts | `promptsscreen.lua` | `prompts.lua`, `folder.lua` | S `PromptsActivity.cpp` | S `PromptsCore` |
@@ -44,6 +45,7 @@ Shared by several screens:
 | `art/`, made by `tools/gen_art.py` | T `art/` |
 | `icons/` | T `art/` (dice, crystal ball), S `MapCrawlIcons.h` |
 | `oracle_tables.lua`, made by `tools/gen_oracle_tables.py` | T `OracleTables.h` |
+| `../mythic/`, made by `tools/gen_mythic.py` | T `mythic/mythic.txt`, `mythic/LICENSE.md` |
 | the examples in `prompts.lua` and `mytables.lua` | S `PromptsCore.cpp`, `examples/tables/` |
 | `credits.lua`, `THIRD-PARTY-NOTICES.md` | T `art/ATTRIBUTION.md` |
 | README: the tools, "Your own roll tables" | README: the same parts |
@@ -57,6 +59,9 @@ A sync leaves these as they are.
 - Layouts are fitted to screens shorter than CrossDeck's (from 480x640 units).
 - The `tables` and `prompts` folders are in KOReader's home folder, and the app
   shows where; CrossDeck has them at the top of the card.
+- Mythic's save is in `settings/crossdeck_mythic.lua`, holding the same lines as
+  CrossDeck's `mythic.sav`. Words shows 16 tables a page, CrossDeck 20. In
+  `mythic/LICENSE.md` one sentence names the plugin's zip, not the firmware.
 - Letters outside English need no stand-in font here.
 - The plugin numbers people in Turns without a limit; CrossDeck's one-byte
   counter can swap ties after 256 additions.
@@ -66,3 +71,4 @@ A sync leaves these as they are.
 | Date | CrossDeck | Plugin | Ported | Skipped |
 | --- | --- | --- | --- | --- |
 | 2026-12-22 | `8257037` | 0.3.0 | My tables, the list of oracles, the dice TOTAL switch, the new Turns, more room in Clocks | the web and Dessen versions, the device's shelf |
+| 2026-12-22 | `95ea1c9` | 0.4.0 | Mythic GME 2e, and its place in the list of oracles and the log | Mythic on the web and as a Dessen app; how the Dessen apps are tested |

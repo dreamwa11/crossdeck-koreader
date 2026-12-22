@@ -2,12 +2,15 @@
 The Oracle, as CrossDeck draws it: the newest reading in a card, a row of odds
 to ask at, a grid of tables to roll on, the last two readings, then back, log
 and again. The key in the header opens the list of oracles; My tables is one
-of them (mytablesscreen.lua). The log lists every oracle's readings and My
-tables' rolls newest first, in full, a page at a time.
+of them (mytablesscreen.lua), and Mythic GME 2e another (mythicscreen.lua). The
+log lists every oracle's readings, My tables' and Mythic's rolls newest first,
+in full, a page at a time.
 --]]--
 
 local Engines = require("crossdeck/engines")
 local MyTables = require("crossdeck/mytables")
+local Mythic = require("crossdeck/mythic")
+local MythicScreens = require("crossdeck/mythicscreen")
 local Oracle = require("crossdeck/oracle")
 local Tables = require("crossdeck/mytablesscreen")
 local UI = require("crossdeck/ui")
@@ -19,11 +22,13 @@ local OPSE_FIRST = 2 -- SCENE: the One Page Solo Engine's grid runs SCENE .. HEX
 
 local GENRE_CHIP = { "FANTASY", "SCI-FI", "MYSTERY", "ONE PAGE", "RECLUSE" }
 
-local function credit(genre, mine)
-    if mine then return "Your own tables, from " .. Tables.dir() end
-    if genre == Oracle.ONEPAGE then return "One Page Solo Engine by Karl Hendricks, CC BY-SA 4.0" end
-    if genre == Oracle.RECLUSE then return "Recluse by Graven Utterance, CC BY 4.0" end
-    return "Oracle tables: Ironsworn by Shawn Tomkin, CC BY 4.0"
+-- The lines of credit for the oracle in use.
+local function credit(genre, options)
+    if options.mythic then return MythicScreens.CREDIT end
+    if options.mine then return { "Your own tables, from " .. Tables.dir() } end
+    if genre == Oracle.ONEPAGE then return { "One Page Solo Engine by Karl Hendricks, CC BY-SA 4.0" } end
+    if genre == Oracle.RECLUSE then return { "Recluse by Graven Utterance, CC BY 4.0" } end
+    return { "Oracle tables: Ironsworn by Shawn Tomkin, CC BY 4.0" }
 end
 
 local OracleScreen = UI.Canvas:extend{
@@ -40,10 +45,11 @@ function OracleScreen:changed()
     self:refresh()
 end
 
---- A built-in oracle answered: My tables' rolls know how many readings came
--- after them.
+--- A built-in oracle answered: My tables' rolls and Mythic's know how many
+-- readings came after them.
 function OracleScreen:answered()
     MyTables.readingLogged(self.state.rolls)
+    Mythic.readingLogged(self.state.mythic)
     self:changed()
 end
 
@@ -51,16 +57,17 @@ end
 
 --- The oracle in use, as MyTables.ORACLES numbers them.
 function OracleScreen:current()
-    return self.state.options.mine and MyTables.MINE or self.state.oracle.genre + 1
+    return MyTables.inUse(self.state.options, self.state.oracle.genre)
 end
 
 function OracleScreen:useOracle(which)
     self.focus = nil
     self.state.options.mine = which == MyTables.MINE
+    self.state.options.mythic = which == MyTables.MYTHIC
     if which == MyTables.MINE then
         self.tablePage = nil
         self:readTables()
-    else
+    elseif which ~= MyTables.MYTHIC then
         self.state.oracle.genre = which - 1
     end
 end
@@ -98,6 +105,7 @@ end
 function OracleScreen:rollOn(index)
     local t = self.library.table[index]
     MyTables.add(self.state.rolls, MyTables.look(t, MyTables.rollNumber(t)))
+    Mythic.rollLogged(self.state.mythic)
     local o = self.state.options
     o.file, o.table = self.library.file[t.file], t.name
     self:changed()
@@ -115,6 +123,11 @@ end
 function OracleScreen:onSwipeDirection(dir)
     if not self.state.options.mine or (self.pages or 1) < 2 then return end
     if dir == "west" then self:turnPage(1) elseif dir == "east" then self:turnPage(-1) end
+end
+
+--- Opens Mythic's words or lists.
+function OracleScreen:openMythic(screen)
+    UIManager:show(screen:new{ state = self.state, save = self.save or function() end, parent = self }, "ui")
 end
 
 -- ---- what the keys do (CrossDeck's TabletopActivity) ----------------------------
@@ -151,6 +164,11 @@ function OracleScreen:again()
         local index = MyTables.find(self.library, self.state.options.file, self.state.options.table)
         self.tablePage = nil
         if index then self:rollOn(index) end
+        return
+    end
+    if self.state.options.mythic then
+        Mythic.again(self.state.mythic)
+        self:changed()
         return
     end
     local last = o.log[#o.log]
@@ -221,6 +239,7 @@ local function logLine(c, x, y, w, h, r)
 end
 
 function OracleScreen:draw(c)
+    if self.state.options.mythic then return MythicScreens.draw(self, c) end
     if self.state.options.mine then return Tables.draw(self, c) end
     local o = self.state.oracle
     local W, m = c.W, UI.MARGIN
@@ -360,7 +379,23 @@ local function rollEntry(c, r, x, y, w, draw)
     return h + BODY_LINE + ENTRY_GAP
 end
 
+-- One of Mythic's.
+local function mythicEntry(c, r, x, y, w, draw)
+    local line, under, meta = Mythic.heading(r) .. "  " .. Mythic.title(r), Mythic.detail(r), Mythic.meta(r)
+    if draw then c:text(x, y, w, HEAD_H, line, c:fit(line, w, { UI.BUTTON, UI.TILE }), { align = "left" }) end
+    local h = HEAD_H
+    if under ~= "" then h = h + c:para(x, y + h, w, nil, under, UI.TILE, { measure = not draw }) end
+    if meta ~= "" then
+        if draw then
+            c:text(x, y + h, w, BODY_LINE, meta, UI.TILE, { align = "left", color = UI.GREY, regular = true })
+        end
+        h = h + BODY_LINE
+    end
+    return h + ENTRY_GAP
+end
+
 local function entry(c, e, x, y, w, draw)
+    if e.mythic then return mythicEntry(c, e.mythic, x, y, w, draw) end
     if e.roll then return rollEntry(c, e.roll, x, y, w, draw) end
     return logEntry(c, e.reading, x, y, w, draw)
 end
@@ -369,9 +404,10 @@ function Log:draw(c)
     local o = self.state.oracle
     local W, m = c.W, UI.MARGIN
     local barY = c.H - UI.BAR_H - 12
-    local creditY = barY - 32
+    local credits = credit(o.genre, self.state.options)
+    local creditY = barY - 12 - 20 * #credits
     local top = UI.HEADER_H + 20
-    local entries = MyTables.merged(o.log, self.state.rolls)
+    local entries = MyTables.merged(o.log, self.state.rolls, self.state.mythic.log)
     local starts = Tables.paginate(#entries, creditY - 8 - top,
         function(i) return entry(c, entries[i], 0, 0, W - 2 * m, false) end)
     local pages = #starts
@@ -391,7 +427,9 @@ function Log:draw(c)
         end
     end
     -- CC BY asks for the credit where the tables are used.
-    c:text(m, creditY, W - 2 * m, 22, credit(o.genre, self.state.options.mine), UI.TILE, { regular = true })
+    for i, line in ipairs(credits) do
+        c:text(m, creditY + (i - 1) * 20, W - 2 * m, 22, line, UI.TILE, { regular = true })
+    end
     UI.bottomBar(c, "CLEAR", function() self:confirmClear() end,
         pages > 1 and (self.page + 1 < pages and "NEXT" or "FIRST") or "DONE",
         function()
@@ -417,6 +455,7 @@ function Log:confirmClear()
         ok_callback = function()
             self.state.oracle.log = {}
             self.state.rolls = {}
+            self.state.mythic.log = {}
             self.page = 0
             if self.save then self.save() end
             self:refresh()

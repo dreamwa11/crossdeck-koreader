@@ -470,14 +470,17 @@ function MyTables.validLog(log)
     return out
 end
 
---- Walks the oracles' readings and My tables' rolls together, newest first: a
--- roll comes up once the readings logged after it have. Returns a list of
--- { reading = r } and { roll = r }.
-function MyTables.merged(readings, rolls)
-    local out, passed, left = {}, 0, #rolls
+--- Walks the oracles' readings, My tables' rolls and Mythic's together, newest
+-- first: one comes up once everything logged after it has. Returns a list of
+-- { reading = r }, { roll = r } and { mythic = r }.
+function MyTables.merged(readings, rolls, mythics)
+    local out, passed, left, myth = {}, 0, #rolls, mythics and #mythics or 0
     while true do
-        local r = rolls[left]
-        if r and (r.newer <= passed or passed == #readings) then
+        local r, m = rolls[left], myth > 0 and mythics[myth] or nil
+        if m and (m.readings <= passed or passed == #readings) and (m.rolls <= #rolls - left or left == 0) then
+            table.insert(out, { mythic = m })
+            myth = myth - 1
+        elseif r and (r.newer <= passed or passed == #readings) then
             table.insert(out, { roll = r })
             left = left - 1
         elseif passed < #readings then
@@ -493,15 +496,20 @@ end
 
 -- Which oracles show, in the list's order, by the names they are saved under.
 -- The first five are the Oracle's genres 0 to 4.
-MyTables.ORACLES = { "fantasy", "scifi", "mystery", "onepage", "recluse", "mytables" }
+MyTables.ORACLES = { "fantasy", "scifi", "mystery", "onepage", "recluse", "mythic", "mytables" }
 local COUNT = #MyTables.ORACLES
-MyTables.MINE = COUNT
+MyTables.MYTHIC, MyTables.MINE = COUNT - 1, COUNT
 
 --- hidden: the oracles that are off, by name. mine: My tables is the one in
--- use. total: Dice adds its dice up. file, table: the table rolled last.
+-- use; mythic: or Mythic is, never both. total: Dice adds its dice up. file, table: the table rolled last.
 -- rolls: the earlier dice, grouped by kind ("4 | 3 8"), newest last.
 function MyTables.newOptions()
-    return { hidden = {}, mine = false, total = true, file = "", table = "", rolls = {} }
+    return { hidden = {}, mine = false, mythic = false, total = true, file = "", table = "", rolls = {} }
+end
+
+--- The one in use: a built-in genre, unless one with its own save is.
+function MyTables.inUse(o, genre)
+    return o.mine and MyTables.MINE or o.mythic and MyTables.MYTHIC or genre + 1
 end
 
 function MyTables.shows(o, k) return not o.hidden[MyTables.ORACLES[k]] end
@@ -550,6 +558,7 @@ function MyTables.readOptions(saved)
         if n == COUNT then o.hidden = {} end
     end
     o.mine = saved.mine == true
+    o.mythic = saved.mythic == true and not o.mine
     o.total = saved.total ~= false
     if type(saved.file) == "string" then o.file = saved.file end
     if type(saved.table) == "string" then o.table = saved.table end

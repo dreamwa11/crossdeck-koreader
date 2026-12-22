@@ -12,7 +12,11 @@ e-reader: explain in plain words, and show screenshots.
 - The crossdeck repository is only read here. Never change it.
 - Saves from older versions must keep working (`crossdeck/store.lua`).
 - Keep the credits and licences right: `THIRD-PARTY-NOTICES.md`,
-  `crossdeck/credits.lua`, README. Add no other game's tables (no Mythic GME).
+  `crossdeck/credits.lua`, README. Add no game's tables without permission.
+- Mythic GME 2e is in by permission, CC BY-NC 4.0, as long as the plugin stays
+  free. Its text stays in `crossdeck.koplugin/mythic/` with its LICENSE.md,
+  credited and called unofficial, and comes only from `tools/gen_mythic.py`;
+  never type or change it by hand. None of the book's art, layout or design.
 
 ## "Sync with CrossDeck"
 
@@ -57,9 +61,11 @@ only move the commit in SYNC.md.
 ```sh
 luajit tests/dice_test.lua
 luajit tests/tools_test.lua
+luajit tests/mythic_test.lua
 tests/check_oracle.sh /path/to/crossdeck
 tests/check_story.sh /path/to/crossdeck
 tests/check_tables.sh /path/to/crossdeck
+tests/check_mythic.sh /path/to/crossdeck
 ```
 
 The `check_*` scripts build CrossDeck's C++ with g++ and compare it with the

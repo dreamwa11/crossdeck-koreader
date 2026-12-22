@@ -28,6 +28,7 @@ local function status(id, s)
         if d.rolled then return s.options.total and "Last roll: " .. Dice.total(d) or Dice.grouped(d) end
         return #d.pick > 0 and "Ready to roll" or "No dice picked"
     elseif id == "oracle" then
+        if s.options.mythic then return "Mythic GME 2e" end
         if s.options.mine then return s.options.table ~= "" and s.options.table or "Pick a table" end
         local last = s.oracle.log[#s.oracle.log]
         return last and Oracle.title(last) or "Ask a question"
