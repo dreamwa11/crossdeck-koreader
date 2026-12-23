@@ -5,9 +5,9 @@ This plugin follows the tabletop and story tools of
 
 | | |
 | --- | --- |
-| **Up to date with** | `7850b9be2a2ac5892001efb4dcf29762a657800f` |
-| **CrossDeck version** | 1.20.0 (2026-12-23) |
-| **Plugin version** | 0.5.0 |
+| **Up to date with** | `912ffddfa67917562f53d940834fd41c14f5c948` |
+| **CrossDeck version** | 1.21.1 (2026-12-23) |
+| **Plugin version** | 0.6.0 |
 
 "Up to date" means that every change to the files below, up to that commit, is
 in the plugin or was left out on purpose. Update this table and the log at the
@@ -28,7 +28,7 @@ Plugin files are in `crossdeck.koplugin/crossdeck/`. CrossDeck's are in
 | My tables, Oracles, Check files | `mytablesscreen.lua` | `mytables.lua`, `folder.lua` | T `TabletopScreens.cpp` (`buildMyTables`, `buildOracles`, `buildCheckFiles`) | T `MyTables` |
 | Mythic GME 2e, its Words and Lists | `mythicscreen.lua` | `mythic.lua`; the text in `../mythic/` | T `TabletopScreens.cpp` (`buildMythic`, `buildMythicWords`, `buildMythicLists`) | T `Mythic`, `mythic/mythic.txt` |
 | Hit Points | `hpscreen.lua` | `hitpoints.lua` | T `TabletopScreens.cpp` (`buildHitPoints`) | T `TabletopCore` |
-| Clocks | `clocksscreen.lua` | `clocks.lua` | T `TabletopScreens.cpp` (`buildClocks`) | T `TabletopCore` |
+| Clocks and tracks | `clocksscreen.lua` | `clocks.lua` | T `TabletopScreens.cpp` (`buildClocks`, `moveRow`, `adjustRow`, `editRow`, `addRow`, `statusLine`) | T `TabletopCore` |
 | Prompts | `promptsscreen.lua` | `prompts.lua`, `folder.lua` | S `PromptsActivity.cpp` | S `PromptsCore` |
 | Turns | `turnsscreen.lua` | `turns.lua` | S `TurnsActivity.cpp` | S `TurnsCore` |
 | Map Crawl | `mapscreen.lua` | `mapcrawl.lua` | S `MapCrawlActivity.cpp` | S `MapCrawlCore` |
@@ -77,3 +77,4 @@ A sync leaves these as they are.
 | 2026-12-22 | `8257037` | 0.3.0 | My tables, the list of oracles, the dice TOTAL switch, the new Turns, more room in Clocks | the web and Dessen versions, the device's shelf |
 | 2026-12-22 | `95ea1c9` | 0.4.0 | Mythic GME 2e, and its place in the list of oracles and the log | Mythic on the web and as a Dessen app; how the Dessen apps are tested |
 | 2026-12-23 | `7850b9b` | 0.5.0 | the dice log, and the earlier rolls with their dice | the same on the web and in the Dessen app |
+| 2026-12-23 | `912ffdd` | 0.6.0 | tracks say what a mark adds, plain tracks, corrections by a box or a tick | the same on the web and in the Dessen app; the version bump; a workflow; code formatting |

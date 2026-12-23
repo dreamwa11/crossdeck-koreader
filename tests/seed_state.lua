@@ -2,7 +2,8 @@
 -- oracle log ending on a long reading. Usage: luajit tests/seed_state.lua OUT
 -- SEED, words with commas between, changes parts of it: mine (the oracle on My
 -- tables), grouped (Dice with TOTAL off), clocks3 and clocks4 (that many
--- trackers, tracks among them; odd leaves 1 and 3 ticks), ready (Turns before the fight), ten (ten
+-- trackers, tracks among them; odd leaves 1 and 3 ticks), plain (the first of
+-- them plain), tracks (four tracks, one of them rolled), empty (no trackers), ready (Turns before the fight), ten (ten
 -- people), nobody (an empty list), old (a file from before My
 -- tables), mythic (the oracle on Mythic; its own save goes beside OUT),
 -- few, six and full (that many dice, and a full log beside OUT), notray
@@ -63,11 +64,22 @@ HP.add(hp, 1, -3); HP.add(hp, 2, -11)
 HP.rename(hp, 2, "Ogre chieftain")
 local clocks = Clocks.new()
 Clocks.add(clocks, "clock"); Clocks.tick(clocks[1], 1); Clocks.tick(clocks[1], 1)
-Clocks.add(clocks, "track"); for _ = 1, 3 do Clocks.tick(clocks[2], 1) end
+Clocks.add(clocks, "track", seed.plain and Clocks.PLAIN or 1); for _ = 1, 3 do Clocks.tick(clocks[2], 1) end
 Clocks.add(clocks, "clock"); Clocks.cycleSize(clocks[3])
 if seed.clocks4 then
-    Clocks.add(clocks, "track"); clocks[4].size = 3; for _ = 1, 3 do Clocks.tick(clocks[4], 1) end
+    Clocks.add(clocks, "track", 3); for _ = 1, 3 do Clocks.tick(clocks[4], 1) end
     if seed.odd then clocks[2].filled = 25; clocks[4].filled = 7 end
+end
+if seed.tracks then
+    clocks = Clocks.new()
+    for _, t in ipairs({ { Clocks.PLAIN, 16 }, { 0, 36 }, { 1, 15 }, { 3, 27 } }) do
+        Clocks.add(clocks, "track", t[1])
+        clocks[#clocks].filled = t[2]
+    end
+    clocks[2].name = 6 -- EXPEDITION, the longest
+    Clocks.progressRoll(clocks[2], function(n) return n - 1 end)
+elseif seed.empty then
+    clocks = Clocks.new()
 end
 local turns = Turns.new()
 local people = { "Mira", "Wolf", "Goblin archer", "Brother Aldo", "Ogre chieftain" }

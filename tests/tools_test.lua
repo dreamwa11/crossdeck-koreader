@@ -52,7 +52,7 @@ assert(#h.name[2] <= HP.NAME_BYTES and h.name[2]:sub(-1):byte() < 0xC0, "no half
 
 -- Clocks and tracks: up to four, names not repeated, slices, marks by rank, rolls.
 local list = Clocks.new()
-assert(Clocks.add(list, "clock") and Clocks.add(list, "clock") and Clocks.add(list, "track") and Clocks.add(list, "track"))
+assert(Clocks.add(list, "clock") and Clocks.add(list, "clock") and Clocks.add(list, "track", 1) and Clocks.add(list, "track", 1))
 assert(not Clocks.add(list, "clock") and Clocks.name(list[2]) == "ALARM" and Clocks.name(list[4]) == "JOURNEY")
 local c = list[1]
 for _ = 1, 6 do Clocks.tick(c, 1) end
@@ -62,7 +62,7 @@ assert(c.size == 6 and not Clocks.isFull(c))
 local k = list[3]
 assert(Clocks.sizeLabel(k) == "DANGEROUS")
 for _ = 1, 3 do Clocks.tick(k, 1) end
-assert(k.filled == 24 and Clocks.status(k) == "6 BOXES, 0 TICKS")
+assert(k.filled == 24 and Clocks.status(k) == "6 BOXES")
 Clocks.progressRoll(k, function() return 4 end) -- both dice 5
 assert(k.result == "strong" and Clocks.status(k) == "STRONG HIT: 6 vs 5, 5")
 Clocks.tick(k, -1)
@@ -71,7 +71,7 @@ k.size = 4 -- epic: one tick a mark
 Clocks.tick(k, 1)
 assert(Clocks.status(k) == "4 BOXES, 1 TICK")
 k.filled = 4
-assert(Clocks.status(k) == "1 BOX, 0 TICKS")
+assert(Clocks.status(k) == "1 BOX")
 
 -- Dice by kind: smallest die first, in the order picked.
 local Dice = require("crossdeck/dice")

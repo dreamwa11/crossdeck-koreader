@@ -43,8 +43,10 @@ All nine of CrossDeck's tabletop and story tools:
   files. See [Your own roll tables](#your-own-roll-tables).
 - **Hit Points**: one, two or three counters with -1, -5, +1 and +5, a
   starting value, and a name you type in (tap the name).
-- **Clocks**: up to four clocks of 4, 6 or 8 slices, and Ironsworn progress
-  tracks with a rank, MARK and a progress roll.
+- **Clocks**: up to four at once. Clocks of 4, 6 or 8 slices; plain tracks that
+  move a box at a time; and Ironsworn progress tracks with a rank, MARK and a
+  progress roll. Each track says what a mark adds, and EDIT moves one by a
+  single box or tick.
 - **Prompts**: decks of writing or play prompts from .txt files, dealt one at
   a time, in order or shuffled. See below.
 - **Turns**: initiative order for a fight or a scene. A card says whose turn it
@@ -197,9 +199,10 @@ explains how to play with all of this, and has a good deal more in it.
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state.
 - `tests/check_oracle.sh`, `tests/check_story.sh`, `tests/check_tables.sh`,
-  `tests/check_mythic.sh` and `tests/check_dicelog.sh`, each with
+  `tests/check_mythic.sh`, `tests/check_dicelog.sh` and
+  `tests/check_tracks.sh`, each with
   `/path/to/crossdeck`, compare the Oracle, Turns, Map Crawl, Prompts, My tables,
-  Mythic and the dice log with CrossDeck's C++; `luajit` with the `_test.lua`
+  Mythic, the dice log and Clocks with CrossDeck's C++; `luajit` with the `_test.lua`
   files in `tests/` checks the rest.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
   `oracle_tables.lua`, `tools/gen_mythic.py` makes `mythic/` from its
