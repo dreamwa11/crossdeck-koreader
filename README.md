@@ -21,7 +21,9 @@ All nine of CrossDeck's tabletop and story tools:
   time or as a past-present-future spread, with reversals on or off. The cards
   are Pamela Colman Smith's 1909 drawings, with each card's name under it.
 - **Dice**: tap a die kind to add it (d4, d6, d8, d10, d12, d20, d100, up to
-  twelve), ROLL rolls them all. Tap a die in the tray to take it away. The last
+  twelve), ROLL rolls them all. The last key, **+ more**, has a coin, Fate dice
+  (dF), d66 and any other size from d2 to d1000; dF and d66 are shown beside the
+  total, never added to it. Tap a die in the tray to take it away. The last
   rolls stay underneath, each with its total, its dice and what every die came
   up; LOG has the last fifty. The TOTAL switch turns the adding-up off and shows
   each kind of die by itself (4 | 3 8), for games that set one kind against

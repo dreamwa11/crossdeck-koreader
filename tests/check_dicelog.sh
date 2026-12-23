@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks the dice log against CrossDeck's own DiceLog.cpp, built with g++: the
-# same rolls give the same log, totals and save, and damaged saves read alike.
+# same rolls of every kind of die give the same log, totals, parts and save, and
+# damaged saves read alike.
 # Usage: tests/check_dicelog.sh /path/to/crossdeck
 set -e
 CROSSDECK=${1:?path to a crossdeck checkout}
@@ -23,12 +24,23 @@ static void show(const dl::Log& log) {
   fputs(save, stdout);
   for (int i = 0; i < log.len; ++i) {
     const tt::Dice d = dl::dice(log.roll[i]);
-    char t[128];
+    char t[128], u[128], f[256];
     tt::grouped(d, t, sizeof t);
-    printf("%d|%s\n", tt::total(d), t);
+    tt::result(d, true, u, sizeof u);
+    tt::formula(d, f, sizeof f);
+    printf("%d|%s|%s|%s\n", tt::total(d), t, u, f);
+    for (int totals = 0; totals < 2; ++totals)
+      for (int k = 0; k < tt::groups(d, totals); ++k) {
+        tt::groupValue(d, totals, k, "  ", t, sizeof t);
+        tt::groupName(d, totals, k, f, sizeof f);
+        printf("%s = %s\n", t, f);
+      }
   }
 }
 int main(int, char** v) {
+  static tt::Table table;
+  static const int kBy[] = {-100, -10, -1, 1, 10, 100}, kOther[] = {2, 13, 1000};
+  for (int i = 0; i < 20000; ++i) { tt::resizeDie(table, kBy[rnd(6)]); printf("%d\n", table.dieSize); }
   for (int run = atoi(v[1]); run > 0; --run) {
     static dl::Log log;
     log = dl::Log{};
@@ -37,8 +49,9 @@ int main(int, char** v) {
       d.rolled = rnd(9) > 0;
       d.count = rnd(13);
       for (int i = 0; i < d.count; ++i) {
-        d.pick[i] = (uint8_t)rnd(7);
-        d.value[i] = (uint8_t)(1 + rnd(tt::sidesOf((tt::Die)d.pick[i])));
+        const int which = rnd(12);
+        d.pick[i] = (uint16_t)(which < 9 ? which : (int)tt::dieOf(kOther[which - 9]));
+        d.value[i] = (uint16_t)(1 + rnd(tt::sidesOf((tt::Die)d.pick[i])));
       }
       dl::add(log, d);
       printf("%d\n", dl::onTable(log, d));
@@ -46,7 +59,7 @@ int main(int, char** v) {
     show(log);
     dl::serialize(log, save, sizeof save);
     std::string text = save;
-    for (int k = 1 + rnd(40); k > 0; --k) { const int at = rnd((int)text.size()); text[at] = "0123456789: \n\r\x01\xff"[rnd(16)]; }
+    for (int k = 1 + rnd(40); k > 0; --k) { const int at = rnd((int)text.size()); text[at] = "0123456789: \n\r\x01\xff" "F+-66"[rnd(21)]; }
     dl::parse(text.c_str(), log);
     show(log);
   }

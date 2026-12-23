@@ -38,31 +38,45 @@ function DiceLog.onTable(log, d)
 end
 
 --- "dice 1", then a roll a line, each die its sides and its face:
--- "6:3 6:5 20:14".
+-- "6:3 6:5 20:14", and "F:+" and "66:35" for a dF and a d66.
 function DiceLog.serialize(log)
     local out = { "dice 1" }
     for _, r in ipairs(log) do
         local dice = {}
-        for i, kind in ipairs(r.pick) do dice[i] = Dice.SIDES[kind + 1] .. ":" .. r.value[i] end
+        for i, kind in ipairs(r.pick) do dice[i] = Dice.name(kind):sub(2) .. ":" .. Dice.face(kind, r.value[i]) end
         table.insert(out, table.concat(dice, " "))
     end
     return table.concat(out, "\n") .. "\n"
 end
 
-local KIND = {}
-for i, sides in ipairs(Dice.SIDES) do KIND[sides] = i - 1 end
+local FATE = { ["-"] = 1, ["0"] = 2, ["+"] = 3 }
+
+-- One die at `at`: its kind, its value and where it ends; nil when it is none.
+local function parseDie(line, at)
+    local mark, after = line:match("^F:([-0+])()", at)
+    if mark then return Dice.FATE, FATE[mark], after end
+    local sides, face
+    sides, face, after = line:match("^(%d%d?%d?%d?):(%d%d?%d?%d?)()", at)
+    sides, face = tonumber(sides), tonumber(face)
+    if not sides then return nil end
+    if sides == 66 then
+        local tens, ones = math.floor(face / 10), face % 10
+        if tens < 1 or tens > 6 or ones < 1 or ones > 6 then return nil end
+        return Dice.D66, (tens - 1) * 6 + ones, after
+    end
+    if sides < Dice.MIN_SIDES or sides > Dice.MAX_SIDES or face < 1 or face > sides then return nil end
+    return Dice.of(sides), face, after
+end
 
 -- A line of dice, or nil when it is not one.
 local function parseLine(line)
     local r, at = { pick = {}, value = {}, rolled = true }, 1
     while at <= #line do
         if #r.pick == Dice.MAX then return nil end
-        local sides, face, after = line:match("^(%d%d?%d?):(%d%d?%d?)()", at)
-        sides, face = tonumber(sides), tonumber(face)
-        local kind = sides and KIND[sides]
-        if not kind or face < 1 or face > sides then return nil end
+        local kind, value, after = parseDie(line, at)
+        if not kind then return nil end
         table.insert(r.pick, kind)
-        table.insert(r.value, face)
+        table.insert(r.value, value)
         if after <= #line and line:sub(after, after) ~= " " then return nil end
         at = after + 1
     end

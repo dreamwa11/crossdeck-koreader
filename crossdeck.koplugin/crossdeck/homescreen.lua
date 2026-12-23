@@ -25,7 +25,7 @@ local function status(id, s)
         return #s.tarot.deck.order .. " of " .. s.tarot.deck.size .. " left"
     elseif id == "dice" then
         local d = s.dice
-        if d.rolled then return s.options.total and "Last roll: " .. Dice.total(d) or Dice.grouped(d) end
+        if d.rolled then return (s.options.total and "Last roll: " or "") .. Dice.result(d, s.options.total) end
         return #d.pick > 0 and "Ready to roll" or "No dice picked"
     elseif id == "oracle" then
         if s.options.mythic then return "Mythic GME 2e" end

@@ -7,7 +7,9 @@
 -- people), nobody (an empty list), old (a file from before My
 -- tables), mythic (the oracle on Mythic; its own save goes beside OUT),
 -- few, six and full (that many dice, and a full log beside OUT), notray
--- (a log, and no dice).
+-- (a log, and no dice). Dice from More dice: more (a few, with a d66 and dF),
+-- fate (4dF), twelve (a full tray), kinds (twelve different ones); unrolled
+-- leaves them to roll.
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -40,6 +42,15 @@ throw({ 0, 1, 1, 1, 1, 2, 3, 4, 5, 5, 6, 6 })
 throw({ 1, 1 })
 throw(seed.few and { 1, 1, 5 } or seed.six and { 1, 1, 1, 3, 3, 5 }
     or seed.full and { 6, 6, 6, 6, 6, 6, 5, 5, 4, 3, 2, 0 } or { 1, 1, 0, 1, 2, 3, 4, 5, 6, 5, 5, 5 })
+local F, S = Dice.FATE, Dice.D66
+if seed.more or seed.fate or seed.twelve or seed.kinds then
+    throw({ F, F, F, F })
+    throw({ S, 1, 1 })
+    throw(seed.fate and { F, F, F, F } or seed.more and { 1, 1, 1013, F, F, S }
+        or seed.twelve and { 1, 1, 5, 6, 1013, 1024, 2000, F, F, F, S, S }
+        or { 0, 1, 2, 3, 4, 5, 6, 1013, 1030, 2000, F, S })
+    if seed.unrolled then d.value, d.rolled = {}, false end
+end
 if seed.notray then Dice.clear(d) end
 options.total = not seed.grouped
 local lib = MyTables.newLibrary()
@@ -104,7 +115,8 @@ local function dump(v, ind)
     return table.concat(out) .. ind .. "}"
 end
 local f = assert(io.open(arg[1], "w"))
-f:write("return " .. dump({ version = 1, dice = d, oracle = o, cards = cards, tarot = tarot, hp = hp, clocks = clocks,
+local row, more = Dice.toSave(d, Dice.FIRST_SIZE)
+f:write("return " .. dump({ version = 1, dice = row, diceMore = more, oracle = o, cards = cards, tarot = tarot, hp = hp, clocks = clocks,
     turns = turns, map = map, options = not seed.old and options or nil, rolls = not seed.old and rolls or nil }, "") .. "\n")
 f:close()
 

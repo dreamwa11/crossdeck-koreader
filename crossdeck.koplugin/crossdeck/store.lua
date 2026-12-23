@@ -56,8 +56,7 @@ function Store.open()
     state.prompts = Prompts.valid(prompts) and prompts or Prompts.new()
     local lastTool = settings:readSetting("lastTool")
     state.lastTool = type(lastTool) == "string" and lastTool or nil
-    local dice = settings:readSetting("dice")
-    state.dice = Dice.valid(dice) and dice or Dice.new()
+    state.dice, state.dieSize = Dice.fromSave(settings:readSetting("dice"), settings:readSetting("diceMore"))
     local oracle = settings:readSetting("oracle")
     if type(oracle) == "table" and type(oracle.log) == "table" then
         local log = {}
@@ -88,7 +87,10 @@ function Store.save(settings, state)
     settings:saveSetting("version", Store.VERSION)
     settings:saveSetting("cards", state.cards)
     settings:saveSetting("tarot", state.tarot)
-    settings:saveSetting("dice", state.dice)
+    -- More dice's are beside the row's: an older version reads the row's.
+    local row, more = Dice.toSave(state.dice, state.dieSize)
+    settings:saveSetting("dice", row)
+    if more then settings:saveSetting("diceMore", more) else settings:delSetting("diceMore") end
     settings:saveSetting("lastTool", state.lastTool)
     settings:saveSetting("hp", state.hp)
     settings:saveSetting("clocks", state.clocks)
