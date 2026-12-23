@@ -15,6 +15,13 @@ local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
+-- KOReader seeds Lua's random numbers on its first start only, so without this
+-- every start would shuffle and roll the same. Seconds and microseconds.
+do
+    local sec, usec = require("ffi/util").gettime()
+    math.randomseed(sec * 1000000 + usec)
+end
+
 local CrossDeck = WidgetContainer:extend{
     name = "crossdeck",
     is_doc_only = false,
