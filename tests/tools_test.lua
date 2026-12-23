@@ -84,9 +84,8 @@ for i = 1, 6 do assert(MyTables.toggle(o, i)) end
 assert(not MyTables.toggle(o, 7) and MyTables.shows(o, 7) and MyTables.visible(o, 1) == 7)
 assert(MyTables.toggle(o, 2) and MyTables.visible(o, 1) == 2 and MyTables.visible(o, 3) == 7)
 o.mine, o.total, o.file, o.table = true, false, "My valley.txt", "Who?"
-for i = 1, 8 do MyTables.keepRoll(o, "4 | " .. i) end
 local b = MyTables.readOptions(o)
-assert(b.mine and not b.total and b.file == o.file and #b.rolls == 6 and b.rolls[6] == "4 | 8" and not b.hidden.scifi
+assert(b.mine and not b.total and b.file == o.file and not b.hidden.scifi
     and b.hidden.recluse)
 -- A save from before My tables, one from a newer version, one with all hidden.
 b = MyTables.readOptions(nil)

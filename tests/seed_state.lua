@@ -4,7 +4,9 @@
 -- tables), grouped (Dice with TOTAL off), clocks3 and clocks4 (that many
 -- trackers, tracks among them; odd leaves 1 and 3 ticks), ready (Turns before the fight), ten (ten
 -- people), nobody (an empty list), old (a file from before My
--- tables), mythic (the oracle on Mythic; its own save goes beside OUT).
+-- tables), mythic (the oracle on Mythic; its own save goes beside OUT),
+-- few, six and full (that many dice, and a full log beside OUT), notray
+-- (a log, and no dice).
 package.path = "crossdeck.koplugin/?.lua;" .. package.path
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
@@ -21,10 +23,23 @@ local options, rolls = MyTables.newOptions(), {}
 local d = Dice.new()
 for k = 0, 6 do Dice.add(d, k) end
 for _ = 1, 3 do Dice.add(d, 5) end
-for i = 1, 3 do
-    if i > 1 then MyTables.keepRoll(options, Dice.grouped(d)) end
+local DiceLog = require("crossdeck/dicelog")
+local diceLog = {}
+local function throw(kinds)
+    d.pick, d.value, d.rolled = {}, {}, false
+    for _, k in ipairs(kinds) do Dice.add(d, k) end
     Dice.roll(d)
+    DiceLog.add(diceLog, d)
 end
+if seed.few or seed.six or seed.full or seed.notray then
+    for i = 1, 44 do throw(({ { 1, 1 }, { 5 }, { 1, 1, 1, 1 }, { 6 }, { 3, 3, 5 } })[i % 5 + 1]) end
+end
+throw({ 5, 5, 0 })
+throw({ 0, 1, 1, 1, 1, 2, 3, 4, 5, 5, 6, 6 })
+throw({ 1, 1 })
+throw(seed.few and { 1, 1, 5 } or seed.six and { 1, 1, 1, 3, 3, 5 }
+    or seed.full and { 6, 6, 6, 6, 6, 6, 5, 5, 4, 3, 2, 0 } or { 1, 1, 0, 1, 2, 3, 4, 5, 6, 5, 5, 5 })
+if seed.notray then Dice.clear(d) end
 options.total = not seed.grouped
 local lib = MyTables.newLibrary()
 MyTables.scan(lib, MyTables.EXAMPLE_NAME, MyTables.EXAMPLE)
@@ -105,5 +120,15 @@ roll 3 17 6 0 0 0 37 71 0 0 0 0
 roll 1 0 6 3 0 0 0 0 6 0 0 0 
 roll 0 4 6 44 33 4 37 78 0 0 0 0 The Marlowe Gang
 ]]))
+    f:close()
+end
+
+-- The dice log's own file; none with old.
+local dicelog = arg[1]:gsub("crossdeck%.lua$", "crossdeck_dicelog.lua")
+os.remove(dicelog)
+os.remove(dicelog .. ".old")
+if not seed.old then
+    f = assert(io.open(dicelog, "w"))
+    f:write(string.format("return { save = %q }\n", DiceLog.serialize(diceLog)))
     f:close()
 end

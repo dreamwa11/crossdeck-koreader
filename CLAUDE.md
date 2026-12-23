@@ -62,10 +62,12 @@ only move the commit in SYNC.md.
 luajit tests/dice_test.lua
 luajit tests/tools_test.lua
 luajit tests/mythic_test.lua
+luajit tests/dicelog_test.lua
 tests/check_oracle.sh /path/to/crossdeck
 tests/check_story.sh /path/to/crossdeck
 tests/check_tables.sh /path/to/crossdeck
 tests/check_mythic.sh /path/to/crossdeck
+tests/check_dicelog.sh /path/to/crossdeck
 ```
 
 The `check_*` scripts build CrossDeck's C++ with g++ and compare it with the

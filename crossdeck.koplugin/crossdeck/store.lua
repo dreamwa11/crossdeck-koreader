@@ -1,9 +1,10 @@
 --[[--
 Where CrossDeck keeps its state: settings/crossdeck.lua in KOReader's
 settings folder. Each tool's part is checked when it is read, so a file from
-another version starts that tool afresh instead of breaking it. Mythic has a
-file of its own, settings/crossdeck_mythic.lua, holding the text CrossDeck
-saves; versions without it never touch it.
+another version starts that tool afresh instead of breaking it. Mythic and the
+dice log have files of their own, settings/crossdeck_mythic.lua and
+settings/crossdeck_dicelog.lua, holding the text CrossDeck saves; versions
+without them never touch them.
 --]]--
 
 local DataStorage = require("datastorage")
@@ -11,6 +12,7 @@ local LuaSettings = require("luasettings")
 local Cards = require("crossdeck/cards")
 local Clocks = require("crossdeck/clocks")
 local Dice = require("crossdeck/dice")
+local DiceLog = require("crossdeck/dicelog")
 local HP = require("crossdeck/hitpoints")
 local Map = require("crossdeck/mapcrawl")
 local MyTables = require("crossdeck/mytables")
@@ -22,6 +24,12 @@ local Turns = require("crossdeck/turns")
 local Store = {}
 
 Store.VERSION = 1
+
+-- The parts with a file of their own: where in the state, and who reads it.
+local FILES = {
+    { key = "mythic", file = "/crossdeck_mythic.lua", core = Mythic },
+    { key = "diceLog", file = "/crossdeck_dicelog.lua", core = DiceLog },
+}
 
 function Store.open()
     local settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/crossdeck.lua")
@@ -67,9 +75,12 @@ function Store.open()
     -- it reads the same, and an older version still reads this one.
     state.rolls = MyTables.validLog(settings:readSetting("rolls"))
     state.options = MyTables.readOptions(settings:readSetting("options"))
-    state.mythicFile = LuaSettings:open(DataStorage:getSettingsDir() .. "/crossdeck_mythic.lua")
-    state.mythic = Mythic.parse(state.mythicFile:readSetting("save"))
-    state.mythicSaved = Mythic.serialize(state.mythic)
+    state.files = {}
+    for i, f in ipairs(FILES) do
+        local own = LuaSettings:open(DataStorage:getSettingsDir() .. f.file)
+        state[f.key] = f.core.parse(own:readSetting("save"))
+        state.files[i] = { settings = own, saved = f.core.serialize(state[f.key]) }
+    end
     return settings, state
 end
 
@@ -88,12 +99,14 @@ function Store.save(settings, state)
     settings:saveSetting("rolls", state.rolls)
     settings:saveSetting("options", state.options)
     settings:flush()
-    -- Written only when it changed.
-    local mythic = Mythic.serialize(state.mythic)
-    if mythic ~= state.mythicSaved then
-        state.mythicFile:saveSetting("save", mythic)
-        state.mythicFile:flush()
-        state.mythicSaved = mythic
+    -- Each written only when it changed.
+    for i, f in ipairs(FILES) do
+        local own, text = state.files[i], f.core.serialize(state[f.key])
+        if text ~= own.saved then
+            own.settings:saveSetting("save", text)
+            own.settings:flush()
+            own.saved = text
+        end
     end
 end
 

@@ -22,9 +22,10 @@ All nine of CrossDeck's tabletop and story tools:
   are Pamela Colman Smith's 1909 drawings, with each card's name under it.
 - **Dice**: tap a die kind to add it (d4, d6, d8, d10, d12, d20, d100, up to
   twelve), ROLL rolls them all. Tap a die in the tray to take it away. The last
-  six totals stay underneath. The TOTAL switch turns the adding-up off and
-  shows each kind of die by itself (4 | 3 8), for games that set one kind
-  against another.
+  rolls stay underneath, each with its total, its dice and what every die came
+  up; LOG has the last fifty. The TOTAL switch turns the adding-up off and shows
+  each kind of die by itself (4 | 3 8), for games that set one kind against
+  another.
 - **Oracle**: ask a yes/no question at five odds (10% to 90%), or roll on a
   table: spark, detail, twist, person, place, clue, danger, chance, fight. The
   key at the top opens a list of oracles: Ironsworn (fantasy), Starforged
@@ -195,11 +196,11 @@ explains how to play with all of this, and has a good deal more in it.
   `KOREADER` to its `usr/lib/koreader`) in a virtual screen with the plugin
   installed; `tools/xdo.py` taps and takes screenshots; `tools/shots.sh`
   photographs each tool at six screen sizes from a busy saved state.
-- `tests/check_oracle.sh`, `tests/check_story.sh`, `tests/check_tables.sh` and
-  `tests/check_mythic.sh`, each with `/path/to/crossdeck`, compare the Oracle,
-  Turns, Map Crawl, Prompts, My tables and Mythic with CrossDeck's C++; `luajit
-  tests/dice_test.lua`, `tests/tools_test.lua` and `tests/mythic_test.lua` check
-  the rest.
+- `tests/check_oracle.sh`, `tests/check_story.sh`, `tests/check_tables.sh`,
+  `tests/check_mythic.sh` and `tests/check_dicelog.sh`, each with
+  `/path/to/crossdeck`, compare the Oracle, Turns, Map Crawl, Prompts, My tables,
+  Mythic and the dice log with CrossDeck's C++; `luajit` with the `_test.lua`
+  files in `tests/` checks the rest.
 - `tools/gen_oracle_tables.py` copies CrossDeck's `OracleTables.h` into
   `oracle_tables.lua`, `tools/gen_mythic.py` makes `mythic/` from its
   `mythic.txt`, and `tools/gen_art.py` makes the card art from

@@ -1,13 +1,15 @@
 --[[--
 Dice, as CrossDeck draws it: a row of die kinds to add, the total, the tray
-of rolled dice (tap one to take it away), the earlier totals, then back,
-clear and roll. The TOTAL switch in the header turns the adding-up off and
-shows each kind of die by itself, in the earlier rolls too.
+of rolled dice (tap one to take it away), the rolls before it with what every
+die came up, then back, clear and roll. LOG opens all the rolls kept. The TOTAL
+switch in the header turns the adding-up off and shows each kind of die by
+itself, in the earlier rolls and the log too.
 --]]--
 
 local Dice = require("crossdeck/dice")
-local MyTables = require("crossdeck/mytables")
+local DiceLog = require("crossdeck/dicelog")
 local UI = require("crossdeck/ui")
+local UIManager = require("ui/uimanager")
 
 local DiceScreen = UI.Canvas:extend{
     name = "crossdeck_dice",
@@ -66,6 +68,35 @@ local function diceGroups(c, d)
     end
 end
 
+-- One roll of the log: its total large, then the dice it was over what each
+-- came up. Without totals the faces are what is large.
+local ROLL_H, ROLL_TEXT = 62, 56 -- a row, and what of it is written on
+local TOTAL_W = 100
+-- The last two are for a dozen d100s beside the LOG key: small, but all there.
+local FACES = { UI.UI, UI.BUTTON, UI.TILE, UI.TILE * 0.87, UI.TILE * 0.75 }
+local FACES_BY_TOTAL = { UI.BUTTON, UI.TILE, UI.TILE * 0.87, UI.TILE * 0.75 }
+
+local function diceRow(c, r, x, y, width, totals)
+    local f, faces = Dice.formula(r), Dice.grouped(r)
+    local plain = { align = "left", regular = true }
+    -- Every kind at once is too wide with the spaces in.
+    if c:textWidth(f, UI.TILE, true) > width - (totals and TOTAL_W or 0) then f = f:gsub(" ", "") end
+    if totals then
+        local total, tx, tw = tostring(Dice.total(r)), x + TOTAL_W, width - TOTAL_W
+        c:text(x, y, TOTAL_W - 8, 54, total, c:fit(total, TOTAL_W - 8, { UI.DISPLAY, UI.UI, UI.BUTTON }),
+            { align = "left" })
+        c:text(tx, y + 2, tw, 24, f, c:fit(f, tw, { UI.BUTTON, UI.TILE }), plain)
+        c:text(tx, y + 27, tw, 26, faces, c:fit(faces, tw, FACES_BY_TOTAL), { align = "left" })
+    else
+        c:text(x, y, width, 34, faces, c:fit(faces, width, FACES), { align = "left" })
+        c:text(x, y + 33, width, 22, f, UI.TILE, plain)
+    end
+end
+
+function DiceScreen:openLog()
+    UIManager:show(DiceScreen.Log:new{ state = self.state, save = self.save, parent = self }, "ui")
+end
+
 function DiceScreen:draw(c)
     local d, o = self.state.dice, self.state.options
     local m = UI.MARGIN
@@ -105,17 +136,19 @@ function DiceScreen:draw(c)
         diceGroups(c, d)
     elseif d.rolled then
         c:text(0, 194, W, 72, tostring(Dice.total(d)), UI.LARGE)
-        c:text(m, 266, W - 2 * m, 26, f, UI.BUTTON, { regular = true })
+        c:text(m, 266, W - 2 * m, 26, f, c:fit(f, W - 2 * m, { UI.BUTTON, UI.TILE }), { regular = true })
     else
-        c:text(m, 204, W - 2 * m, 60, f, c:fit(f, W - 2 * m, { UI.DISPLAY, UI.UI }))
+        c:text(m, 204, W - 2 * m, 60, f, c:fit(f, W - 2 * m, { UI.DISPLAY, UI.UI, UI.BUTTON, UI.TILE }))
         c:text(0, 266, W, 26, "Tap ROLL", UI.BUTTON, { regular = true })
     end
 
     -- The tray: tap a die to take it away. Four to a row, at CrossDeck's
-    -- size when they fit; smaller and six to a row on a short screen.
+    -- size when they fit; smaller and six to a row on a short screen. With a
+    -- log, it leaves room for the newest of the earlier rolls.
+    local log = self.state.diceLog
     local barY = H - UI.BAR_H - 12
-    local earlier = o.total and d.totals or o.rolls
-    local top, bottom = 306, barY - (#earlier > 0 and 44 or 12)
+    local top, limit = 306, barY - 8
+    local bottom = #log > 0 and limit - ROLL_TEXT - 10 or limit - 4
     local n = #d.pick
     local perRow, size, step = 4, 96, 16
     local rows = math.ceil(n / perRow)
@@ -126,15 +159,13 @@ function DiceScreen:draw(c)
         size = math.min(96, (W - 2 * m - (perRow - 1) * step) / perRow,
             (bottom - top - (rows - 1) * step) / rows)
     end
-    local trayH = rows * size + math.max(rows - 1, 0) * step
-    local y0 = top + math.max(0, (bottom - top - trayH) / 2)
     for i = 1, n do
         local row = math.floor((i - 1) / perRow)
         local col = (i - 1) % perRow
         local inRow = math.min(perRow, n - row * perRow)
         local rowW = inRow * size + (inRow - 1) * step
         local x = (W - rowW) / 2 + col * (size + step)
-        local y = y0 + row * (size + step)
+        local y = top + row * (size + step)
         die(c, x, y, size, d.pick[i], d.rolled and tostring(d.value[i] or "?") or "?")
         c:hot(x, y, size, size, function()
             Dice.remove(d, i)
@@ -142,27 +173,83 @@ function DiceScreen:draw(c)
         end)
     end
 
-    if #earlier > 0 then
-        -- The newest first; the rolls by kind, as many as fit on the line.
-        local line = "EARLIER  " .. earlier[#earlier]
-        for i = #earlier - 1, 1, -1 do
-            local more = line .. (o.total and "  " or "     ") .. earlier[i]
-            if not o.total and c:textWidth(more, UI.BUTTON) > W - 2 * m then break end
-            line = more
+    -- The rolls before this one, as many as the tray leaves room for, and the
+    -- way to all of them. The word over them goes when there is no room for it.
+    if #log > 0 then
+        local logW = 72
+        local y = top + rows * (size + step)
+        local i = #log - (DiceLog.onTable(log, d) and 1 or 0)
+        if y + 26 + ROLL_TEXT <= limit then
+            if i > 0 then c:text(m, y, 100, 22, "EARLIER", UI.TILE, { align = "left", color = UI.GREY }) end
+            y = y + 26
         end
-        c:text(m, barY - 40, W - 2 * m, 30, line, c:fit(line, W - 2 * m, { UI.BUTTON, UI.TILE }))
+        UI.key(c, W - m - logW, y + 3, logW, 48, "LOG", false, function() self:openLog() end)
+        local width = W - 2 * m - logW - 12
+        while i > 0 and y + ROLL_TEXT <= limit do
+            diceRow(c, log[i], m, y, width, o.total)
+            if i > 1 and y + ROLL_H + ROLL_TEXT <= limit then c:fill(m, y + 57, width, 1, UI.GREY) end
+            i, y, width = i - 1, y + ROLL_H, W - 2 * m
+        end
     end
 
+    -- CLEAR empties the tray; the log has its own.
     UI.bottomBar(c, "CLEAR", function()
         Dice.clear(d)
-        o.rolls = {}
         changed(self)
     end, "ROLL", function()
-        -- The last roll joins the earlier ones by kind too, whichever is showing.
-        if d.rolled then MyTables.keepRoll(o, Dice.grouped(d)) end
         Dice.roll(d)
+        DiceLog.add(log, d)
         changed(self)
     end, #d.pick > 0)
 end
+
+-- ---- the log -------------------------------------------------------------------------
+
+-- Every roll kept, newest first, a page at a time.
+local Log = UI.Canvas:extend{ name = "crossdeck_dice_log", page = 0 }
+DiceScreen.Log = Log
+
+function Log:draw(c)
+    local log, totals = self.state.diceLog, self.state.options.total
+    local m, width = UI.MARGIN, c.W - 2 * UI.MARGIN
+    local top = UI.HEADER_H + 20
+    local aPage = math.floor((c.H - UI.BAR_H - 12 - 8 - top) / ROLL_H)
+    local pages = math.ceil(#log / aPage)
+    self.page = pages > 0 and self.page % pages or 0
+    UI.header(c, "DICE LOG", pages > 1 and (self.page + 1) .. "/" .. pages or #log > 0 and tostring(#log) or nil)
+    if #log == 0 then c:text(m, 300, width, 40, "Nothing rolled yet.", UI.UI) end
+    for i = 0, aPage - 1 do
+        local r = log[#log - self.page * aPage - i]
+        if not r then break end
+        diceRow(c, r, m, top + i * ROLL_H, width, totals)
+        c:fill(m, top + i * ROLL_H + 57, width, 1, UI.GREY)
+    end
+    -- The loud key turns the page; from the last it goes back to the first.
+    UI.bottomBar(c, "CLEAR", function() self:confirmClear() end,
+        pages > 1 and (self.page + 1 < pages and "NEXT" or "FIRST") or "DONE", function()
+            if pages > 1 then self:onSwipeDirection("west") else self:onClose() end
+        end, true)
+end
+
+function Log:onSwipeDirection(dir)
+    if dir == "west" then self.page = self.page + 1 elseif dir == "east" then self.page = self.page - 1 end
+    self:refresh()
+end
+
+function Log:confirmClear()
+    if #self.state.diceLog == 0 then return end
+    local ConfirmBox = require("ui/widget/confirmbox")
+    UIManager:show(ConfirmBox:new{
+        text = "Clear the dice log?",
+        ok_text = "Clear",
+        ok_callback = function()
+            self.state.diceLog = {}
+            self.page = 0
+            changed(self)
+        end,
+    })
+end
+
+function Log:onClosed() self.parent:refresh() end
 
 return DiceScreen

@@ -5,9 +5,9 @@ This plugin follows the tabletop and story tools of
 
 | | |
 | --- | --- |
-| **Up to date with** | `95ea1c95172673687db7d364547b954be0f99c34` |
-| **CrossDeck version** | 1.20.0 (2026-12-22) |
-| **Plugin version** | 0.4.0 |
+| **Up to date with** | `7850b9be2a2ac5892001efb4dcf29762a657800f` |
+| **CrossDeck version** | 1.20.0 (2026-12-23) |
+| **Plugin version** | 0.5.0 |
 
 "Up to date" means that every change to the files below, up to that commit, is
 in the plugin or was left out on purpose. Update this table and the log at the
@@ -23,7 +23,7 @@ Plugin files are in `crossdeck.koplugin/crossdeck/`. CrossDeck's are in
 | Menu | `homescreen.lua` | | T `TabletopScreens.cpp` (`status`, `buildMenu`) | |
 | Cards | `cardsscreen.lua`, `cardart.lua` | `cards.lua` | T `TabletopScreens.cpp` (`buildCards`) | T `TabletopCore` |
 | Tarot | `cardsscreen.lua`, `cardart.lua` | `cards.lua` | T `TabletopScreens.cpp` (`buildTarot`) | T `TabletopCore` |
-| Dice | `dicescreen.lua` | `dice.lua` | T `TabletopScreens.cpp` (`buildDice`, `diceGroups`) | T `TabletopCore` |
+| Dice, its log | `dicescreen.lua` | `dice.lua`, `dicelog.lua` | T `TabletopScreens.cpp` (`buildDice`, `buildDiceLog`, `diceGroups`, `diceRow`) | T `TabletopCore`, `DiceLog` |
 | Oracle, its log | `oraclescreen.lua` | `oracle.lua`, `engines.lua`, `oracle_tables.lua` | T `TabletopScreens.cpp` (`buildOracle`, `buildOracleLog`) | T `TabletopOracle`, `TabletopEngines`, `OracleTables.h` |
 | My tables, Oracles, Check files | `mytablesscreen.lua` | `mytables.lua`, `folder.lua` | T `TabletopScreens.cpp` (`buildMyTables`, `buildOracles`, `buildCheckFiles`) | T `MyTables` |
 | Mythic GME 2e, its Words and Lists | `mythicscreen.lua` | `mythic.lua`; the text in `../mythic/` | T `TabletopScreens.cpp` (`buildMythic`, `buildMythicWords`, `buildMythicLists`) | T `Mythic`, `mythic/mythic.txt` |
@@ -59,6 +59,10 @@ A sync leaves these as they are.
 - Layouts are fitted to screens shorter than CrossDeck's (from 480x640 units).
 - The `tables` and `prompts` folders are in KOReader's home folder, and the app
   shows where; CrossDeck has them at the top of the card.
+- The dice log's save is in `settings/crossdeck_dicelog.lua`, holding the same
+  lines as CrossDeck's `dicelog.sav`. Its CLEAR asks first, as the oracle's log
+  does here. On a short screen the tray goes six dice to a row, to leave room for
+  an earlier roll, and a very wide roll is written smaller instead of cut.
 - Mythic's save is in `settings/crossdeck_mythic.lua`, holding the same lines as
   CrossDeck's `mythic.sav`. Words shows 16 tables a page, CrossDeck 20. In
   `mythic/LICENSE.md` one sentence names the plugin's zip, not the firmware.
@@ -72,3 +76,4 @@ A sync leaves these as they are.
 | --- | --- | --- | --- | --- |
 | 2026-12-22 | `8257037` | 0.3.0 | My tables, the list of oracles, the dice TOTAL switch, the new Turns, more room in Clocks | the web and Dessen versions, the device's shelf |
 | 2026-12-22 | `95ea1c9` | 0.4.0 | Mythic GME 2e, and its place in the list of oracles and the log | Mythic on the web and as a Dessen app; how the Dessen apps are tested |
+| 2026-12-23 | `7850b9b` | 0.5.0 | the dice log, and the earlier rolls with their dice | the same on the web and in the Dessen app |

@@ -30,7 +30,6 @@ MyTables.FILE_BYTES = 64 * 1024 -- the most of a file that is read
 MyTables.MAX_NUMBER = 1000
 MyTables.MAX_PROBLEMS = 40 -- kept with their words; the rest only counted
 MyTables.LOG = 30
-MyTables.ROLLS_KEPT = 6
 
 -- Sizes in bytes, each with room for CrossDeck's closing zero.
 local FILE_NAME, NAME, TEXT, LINE, QUOTE = 64, 48, 240, 300, 32
@@ -502,9 +501,8 @@ MyTables.MYTHIC, MyTables.MINE = COUNT - 1, COUNT
 
 --- hidden: the oracles that are off, by name. mine: My tables is the one in
 -- use; mythic: or Mythic is, never both. total: Dice adds its dice up. file, table: the table rolled last.
--- rolls: the earlier dice, grouped by kind ("4 | 3 8"), newest last.
 function MyTables.newOptions()
-    return { hidden = {}, mine = false, mythic = false, total = true, file = "", table = "", rolls = {} }
+    return { hidden = {}, mine = false, mythic = false, total = true, file = "", table = "" }
 end
 
 --- The one in use: a built-in genre, unless one with its own save is.
@@ -537,11 +535,6 @@ function MyTables.visible(o, now)
     return now
 end
 
-function MyTables.keepRoll(o, dice)
-    table.insert(o.rolls, dice)
-    while #o.rolls > MyTables.ROLLS_KEPT do table.remove(o.rolls, 1) end
-end
-
 --- Settings as saved, with whatever is missing or unknown left as it starts,
 -- so files from older and newer versions both read.
 function MyTables.readOptions(saved)
@@ -562,11 +555,6 @@ function MyTables.readOptions(saved)
     o.total = saved.total ~= false
     if type(saved.file) == "string" then o.file = saved.file end
     if type(saved.table) == "string" then o.table = saved.table end
-    if type(saved.rolls) == "table" then
-        for _, r in ipairs(saved.rolls) do
-            if type(r) == "string" then MyTables.keepRoll(o, r) end
-        end
-    end
     return o
 end
 
