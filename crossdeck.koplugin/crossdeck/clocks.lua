@@ -2,29 +2,31 @@
 Clocks and progress tracks: up to four, each named from a short list.
 
 A clock (Blades in the Dark) is a circle of 4, 6 or 8 slices; when the last
-fills, its event happens. A track is ten boxes of four ticks. Ironsworn's (CC BY
-4.0) have a rank: each MARK adds what it gives (troublesome three boxes, epic
-one tick), and a progress roll sets the filled boxes against two d10. A plain
-one is no game's: a box a MARK, and no roll.
+fills, its event happens. A track is boxes of four ticks, ten unless its length is
+changed. Ironsworn's (CC BY 4.0) have a rank: each MARK adds what it gives
+(troublesome three boxes, epic one tick), and a progress roll sets the full
+boxes against two d10. That is a rule about ten boxes, so a shorter track has no
+roll. A plain one is no game's: a box a MARK, and no roll.
 Ported from CrossDeck's TabletopCore.
 --]]--
 
 local Clocks = {}
 
 Clocks.MAX = 4
-Clocks.TICKS = 40
+Clocks.BOXES = 10
 Clocks.CLOCK_NAMES = { "DANGER", "ALARM", "PURSUIT", "RITUAL", "DEADLINE", "RIVAL",
                        "STORM", "PROJECT", "SIEGE", "PLAGUE", "ESCAPE", "SECRET" }
 -- Saves keep the place in these lists: only ever add at the end.
 Clocks.TRACK_NAMES = { "VOW", "JOURNEY", "FIGHT", "BOND", "QUEST", "DISCOVERY", "EXPEDITION", "DEBT",
-                       "PROJECT", "TASK" }
+                       "PROJECT", "TASK", "PROMISE" }
 Clocks.RANKS = { "TROUBLESOME", "DANGEROUS", "FORMIDABLE", "EXTREME", "EPIC", "PLAIN" } -- 0..5
 Clocks.RANK_TICKS = { 12, 8, 4, 2, 1, 4 }
 Clocks.DANGEROUS, Clocks.PLAIN = 1, 5
 
 -- A tracker: { kind = "clock" or "track", size = slices (4, 6, 8) or rank
--- (0..5), filled = slices or ticks of 40, name = 0-based index into its
--- list, result = nil or "miss", "weak", "strong", dice = { d10, d10 } }.
+-- (0..5), filled = slices or ticks, name = 0-based index into its
+-- list, result = nil or "miss", "weak", "strong", dice = { d10, d10 },
+-- length = a track's boxes, 1 to 9: nil is all ten, as every save had }.
 
 function Clocks.new() return {} end
 
@@ -41,6 +43,20 @@ function Clocks.valid(list)
     return true
 end
 
+--- What a save held. A length that cannot be, or that an older version (which
+-- knows none) has since filled past, leaves the track its ten boxes.
+function Clocks.fromSave(list)
+    if not Clocks.valid(list) then return Clocks.new() end
+    for _, k in ipairs(list) do
+        local n = k.length
+        if n ~= nil and (k.kind ~= "track" or type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n >= Clocks.BOXES
+            or k.filled > n * 4) then
+            k.length = nil
+        end
+    end
+    return list
+end
+
 local function names(kind) return kind == "clock" and Clocks.CLOCK_NAMES or Clocks.TRACK_NAMES end
 
 function Clocks.name(k)
@@ -49,6 +65,34 @@ function Clocks.name(k)
 end
 
 function Clocks.isPlain(k) return k.kind == "track" and k.size == Clocks.PLAIN end
+
+function Clocks.length(k) return k.length or Clocks.BOXES end
+
+--- What it has room for, in slices or ticks.
+function Clocks.room(k) return k.kind == "clock" and k.size or Clocks.length(k) * 4 end
+
+-- One box, or as many as have a tick in them.
+local function shortest(k) return math.max(1, math.ceil(k.filled / 4)) end
+
+--- Whether it has a progress roll: a rank and all ten boxes.
+function Clocks.hasRoll(k)
+    return k.kind == "track" and not Clocks.isPlain(k) and Clocks.length(k) == Clocks.BOXES
+end
+
+--- And a full box to roll with: with none it would always miss.
+function Clocks.canRoll(k) return Clocks.hasRoll(k) and k.filled >= 4 end
+
+function Clocks.canStretch(k) return k.kind == "track" and shortest(k) < Clocks.BOXES end
+
+--- A box longer or shorter: round from ten to the shortest it can be, and back.
+function Clocks.stretch(k, dir)
+    if not Clocks.canStretch(k) then return false end
+    local least, to = shortest(k), Clocks.length(k) + (dir > 0 and 1 or -1)
+    if to > Clocks.BOXES then to = least elseif to < least then to = Clocks.BOXES end
+    k.length = to < Clocks.BOXES and to or nil
+    k.result = nil
+    return true
+end
 
 --- What one MARK adds, in words: 2 and "BOXES", or 1 and "TICK".
 function Clocks.step(rank)
@@ -70,7 +114,10 @@ function Clocks.add(list, kind, rank)
     -- A name not already on screen, if there is one. A plain track looks from
     -- PROJECT on first, past Ironsworn's.
     local count = #names(kind)
-    local first = Clocks.isPlain(k) and count - 2 or 0
+    local first = 0
+    for i, name in ipairs(Clocks.TRACK_NAMES) do
+        if Clocks.isPlain(k) and name == "PROJECT" then first = i - 1 end
+    end
     for at = 0, count - 1 do
         local c = (first + at) % count
         local used = false
@@ -86,12 +133,11 @@ end
 
 function Clocks.remove(list, i) table.remove(list, i) end
 
-function Clocks.isFull(k) return k.filled >= (k.kind == "clock" and k.size or Clocks.TICKS) end
+function Clocks.isFull(k) return k.filled >= Clocks.room(k) end
 
 -- So many slices or ticks more, or less, within what there is room for.
 local function move(k, by)
-    local max = k.kind == "clock" and k.size or Clocks.TICKS
-    local v = math.max(0, math.min(max, k.filled + by))
+    local v = math.max(0, math.min(Clocks.room(k), k.filled + by))
     if v == k.filled then return false end
     k.filled = v
     k.result = nil
@@ -120,9 +166,9 @@ end
 
 function Clocks.cycleName(k) k.name = (k.name + 1) % #names(k.kind) end
 
---- Ironsworn's progress move: the filled boxes against two challenge dice.
+--- Ironsworn's progress move: the full boxes against two challenge dice.
 function Clocks.progressRoll(k, rng)
-    if k.kind ~= "track" or Clocks.isPlain(k) then return end
+    if not Clocks.canRoll(k) then return end
     rng = rng or function(n) return math.random(0, n - 1) end
     k.dice = { rng(10) + 1, rng(10) + 1 }
     local score = math.floor(k.filled / 4)
@@ -137,13 +183,23 @@ function Clocks.status(k)
         return k.filled .. " OF " .. k.size
     end
     if k.result then
-        local r = k.result == "strong" and "STRONG HIT" or k.result == "weak" and "WEAK HIT" or "MISS"
-        return string.format("%s: %d vs %d, %d", r, math.floor(k.filled / 4), k.dice[1], k.dice[2])
+        return k.result == "strong" and "STRONG HIT" or k.result == "weak" and "WEAK HIT" or "MISS"
     end
     local ticks = k.filled % 4
     local boxes = math.floor(k.filled / 4)
     return boxes .. (boxes == 1 and " BOX" or " BOXES")
         .. (ticks > 0 and ", " .. ticks .. (ticks == 1 and " TICK" or " TICKS") or "")
+end
+
+--- Under a track's name: what a roll set against what, or what it needs, or
+-- what a MARK adds.
+function Clocks.note(k)
+    if k.result then
+        local boxes = math.floor(k.filled / 4)
+        return string.format("%d box%s vs %d and %d", boxes, boxes == 1 and "" or "es", k.dice[1], k.dice[2])
+    end
+    if Clocks.hasRoll(k) and not Clocks.canRoll(k) then return "ROLL needs a full box" end
+    return Clocks.stepLine(k)
 end
 
 function Clocks.sizeLabel(k)

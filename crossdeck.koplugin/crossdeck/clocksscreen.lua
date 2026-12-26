@@ -1,10 +1,10 @@
 --[[--
 Clocks and tracks, as CrossDeck draws them: a band each, the picture on the
-left (a clock) or across (a track's ten boxes), its name and state, and its
-moves: - and + SLICE for a clock (tapping the clock adds a slice too); for a
-track what a MARK adds, that much less or more, and with an Ironsworn rank
-ROLL. EDIT swaps the moves for its name, its size or rank, and X to remove it,
-and puts keys over a track to correct it by a box or a tick.
+left (a clock) or across (a track's boxes), its name and state, and its moves:
+- and + SLICE for a clock (tapping the clock adds a slice too); for a track a
+tick less or more, MARK and, with an Ironsworn rank and all ten boxes, ROLL.
+EDIT swaps the moves for its name, its size or rank, and X to remove it, and
+puts keys over a track to correct it by a box and to set its length.
 --]]--
 
 local Clocks = require("crossdeck/clocks")
@@ -46,6 +46,7 @@ function ClocksScreen:draw(c)
         local ry = y + bandH - rowH - under
         local rx = left
         local rw = bx + bw - 14 - rx
+        local wide = rw / 420 -- a track's keys keep their shares on a wider screen
         local name, status = Clocks.name(t), Clocks.status(t)
         local nameSize = small and UI.UI * 0.9 or UI.UI
         local function on(fn, ...)
@@ -68,26 +69,33 @@ function ClocksScreen:draw(c)
         else
             local by
             if self.editing then
-                -- By a box or a tick, whatever the rank. A plain track has no use
-                -- for ticks, unless it came by some under another rank.
-                local keys = { { "- BOX", -4 }, { "+ BOX", 4 }, { "- TICK", -1 }, { "+ TICK", 1 } }
-                local n = Clocks.isPlain(t) and t.filled % 4 == 0 and 2 or 4
-                local kw = (rw - (n - 1) * 8) / n
-                for a = 1, n do
-                    UI.key(c, rx + (a - 1) * (kw + 8), y + 6 + 2 * k, kw, rowH, keys[a][1], false,
-                        on(Clocks.adjust, keys[a][2]))
+                -- By a box, whatever the rank, and its length.
+                local ay, boxW, stepW = y + 6 + 2 * k, 82 * wide, 44 * wide
+                UI.key(c, rx, ay, boxW, rowH, "- BOX", false, on(Clocks.adjust, -4))
+                UI.key(c, rx + boxW + 8, ay, boxW, rowH, "+ BOX", false, on(Clocks.adjust, 4))
+                local less, more = rx + 2 * (boxW + 8), rx + rw - stepW
+                local key = Clocks.canStretch(t) and UI.key or function(c_, x, y_, w, h, label)
+                    UI.keyOff(c_, x, y_, w, h, label)
                 end
-                by = y + 6 + 2 * k + rowH + 6
+                key(c, less, ay, stepW, rowH, "-", false, on(Clocks.stretch, -1))
+                key(c, more, ay, stepW, rowH, "+", false, on(Clocks.stretch, 1))
+                c:text(less + stepW, ay, more - less - stepW, rowH, "LENGTH " .. Clocks.length(t), UI.BUTTON)
+                by = ay + rowH + 6
             else
                 local room = rw - c:textWidth(name, nameSize) - 12
                 c:text(bx + bw - 14 - room, y + nameY, room, nameH, status,
                     c:fit(status, room, { UI.BUTTON, UI.TILE }), { align = "right" })
-                c:text(left, y + nameY + nameH - 1, rw, 17 + 2 * k, Clocks.stepLine(t), UI.TILE,
-                    { align = "left", regular = true })
+                local ny, nh = y + nameY + nameH - 1, 17 + 2 * k
+                c:text(left, ny, rw, nh, Clocks.note(t), UI.TILE,
+                    { align = t.result and "right" or "left", regular = true })
+                -- A shorter track with a rank says where its ROLL went.
+                if not Clocks.isPlain(t) and not Clocks.hasRoll(t) then
+                    c:text(left, ny, rw, nh, "no ROLL under 10", UI.TILE, { align = "right", regular = true })
+                end
                 by = y + nameY + nameH + 18 + 3 * k
             end
             -- The boxes take what is left, and always stop clear of the keys.
-            c:trackBoxes(rx, by, rw, math.min(30, ry - 12 - by), t.filled)
+            c:trackBoxes(rx, by, rw, math.min(30, ry - 12 - by), t.filled, Clocks.length(t))
         end
         if self.editing then
             -- Name, size and remove. A track's rank gets the wider key:
@@ -103,21 +111,22 @@ function ClocksScreen:draw(c)
                 if #list == 0 then self.editing = false end
                 self:changed()
             end)
-        else
+        elseif clock then
             local lw = 64
-            local step = clock and 1 or Clocks.step(t.size)
-            local full = rw - lw - 8
-            UI.key(c, rx, ry, lw, rowH, clock and "-" or "-" .. step, false, on(Clocks.tick, -1))
-            if clock then
-                UI.key(c, rx + lw + 8, ry, full, rowH, Clocks.isFull(t) and "FULL" or "+ SLICE", true,
-                    on(Clocks.tick, 1))
-            elseif Clocks.isPlain(t) then
-                UI.key(c, rx + lw + 8, ry, full, rowH, "MARK +" .. step, true, on(Clocks.tick, 1))
-            else
-                local half = (full - 8) / 2
-                UI.key(c, rx + lw + 8, ry, half, rowH, "MARK +" .. step, true, on(Clocks.tick, 1))
-                UI.key(c, rx + rw - half, ry, half, rowH, "ROLL", false,
-                    function() Clocks.progressRoll(t) self:changed() end)
+            UI.key(c, rx, ry, lw, rowH, "-", false, on(Clocks.tick, -1))
+            UI.key(c, rx + lw + 8, ry, rw - lw - 8, rowH, Clocks.isFull(t) and "FULL" or "+ SLICE", true,
+                on(Clocks.tick, 1))
+        else
+            local kw = 90 * wide
+            UI.key(c, rx, ry, kw, rowH, "- TICK", false, on(Clocks.adjust, -1))
+            UI.key(c, rx + kw + 8, ry, kw, rowH, "+ TICK", false, on(Clocks.adjust, 1))
+            local mark, roll = rx + 2 * (kw + 8), rx + rw - kw
+            UI.key(c, mark, ry, (Clocks.hasRoll(t) and roll - 8 or rx + rw) - mark, rowH,
+                "MARK +" .. Clocks.step(t.size), true, on(Clocks.tick, 1))
+            if Clocks.canRoll(t) then
+                UI.key(c, roll, ry, kw, rowH, "ROLL", false, function() Clocks.progressRoll(t) self:changed() end)
+            elseif Clocks.hasRoll(t) then
+                UI.keyOff(c, roll, ry, kw, rowH, "ROLL")
             end
         end
     end

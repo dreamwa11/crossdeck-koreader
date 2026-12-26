@@ -3,7 +3,9 @@
 -- SEED, words with commas between, changes parts of it: mine (the oracle on My
 -- tables), grouped (Dice with TOTAL off), clocks3 and clocks4 (that many
 -- trackers, tracks among them; odd leaves 1 and 3 ticks), plain (the first of
--- them plain), tracks (four tracks, one of them rolled), empty (no trackers), ready (Turns before the fight), ten (ten
+-- them plain), tracks (four tracks, one of them rolled),
+-- short (tracks of 1 to 10 boxes, one with nothing to roll), empty (no
+-- trackers), ready (Turns before the fight), ten (ten
 -- people), nobody (an empty list), old (a file from before My
 -- tables), mythic (the oracle on Mythic; its own save goes beside OUT),
 -- few, six and full (that many dice, and a full log beside OUT), notray
@@ -89,6 +91,13 @@ if seed.tracks then
     end
     clocks[2].name = 6 -- EXPEDITION, the longest
     Clocks.progressRoll(clocks[2], function(n) return n - 1 end)
+elseif seed.short then
+    clocks = Clocks.new()
+    for i, t in ipairs({ { Clocks.PLAIN, 11, 3 }, { 1, 9, 4 }, { 1, 3 }, { 4, 38 } }) do
+        Clocks.add(clocks, "track", t[1])
+        clocks[i].filled, clocks[i].length = t[2], t[3]
+    end
+    clocks[1].name = 10 -- PROMISE
 elseif seed.empty then
     clocks = Clocks.new()
 end

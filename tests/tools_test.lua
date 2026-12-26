@@ -64,7 +64,7 @@ assert(Clocks.sizeLabel(k) == "DANGEROUS")
 for _ = 1, 3 do Clocks.tick(k, 1) end
 assert(k.filled == 24 and Clocks.status(k) == "6 BOXES")
 Clocks.progressRoll(k, function() return 4 end) -- both dice 5
-assert(k.result == "strong" and Clocks.status(k) == "STRONG HIT: 6 vs 5, 5")
+assert(k.result == "strong" and Clocks.status(k) == "STRONG HIT" and Clocks.note(k) == "6 boxes vs 5 and 5")
 Clocks.tick(k, -1)
 assert(k.filled == 16 and k.result == nil)
 k.size = 4 -- epic: one tick a mark

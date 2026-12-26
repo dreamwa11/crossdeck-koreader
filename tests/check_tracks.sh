@@ -8,7 +8,7 @@ LUAJIT=${LUAJIT:-luajit}
 S="$CROSSDECK/src/apps_local/tabletop"
 cd "$(dirname "$0")/.."
 WORK=$(mktemp -d)
-# The words on the screen are CrossDeck's own statusLine, taken from its source.
+# The words on the screen are CrossDeck's own statusLine and noteLine, from its source.
 {
 cat <<'CPP'
 #include <cstdio>
@@ -16,7 +16,7 @@ cat <<'CPP'
 #include "TabletopCore.h"
 namespace tt = tabletop;
 CPP
-sed -n '/^void statusLine(/,/^}/p' "$S/TabletopScreens.cpp"
+sed -n '/^void statusLine(/,/^}/p; /^void noteLine(/,/^}/p' "$S/TabletopScreens.cpp"
 cat <<'CPP'
 static long long x = 12345;
 static int rnd(int n) { x = x * 16807 % 2147483647; return (int)(x % n); }
@@ -33,7 +33,7 @@ int main(int, char** v) {
   for (int run = atoi(v[1]); run > 0; --run) {
     tt::Trackers t;
     for (int s = 0; s < 60; ++s) {
-      const int move = rnd(8), i = rnd(4), by = rnd(4);
+      const int move = rnd(10), i = rnd(4), by = rnd(4);
       const bool there = i < t.n;
       if (move == 0) {
         if (by == 0) tt::addTracker(t, tt::TrackKind::Clock);
@@ -49,7 +49,9 @@ int main(int, char** v) {
         tt::cycleSize(t, i);
       } else if (move == 6) {
         tt::cycleName(t, i);
-      } else if (there && t.item[i].kind == tt::TrackKind::Track && !tt::isPlain(t.item[i])) {
+      } else if (move >= 8) {
+        tt::stretchTrack(t, i, by < 2 ? 1 : -1);
+      } else if (there && tt::canRoll(t.item[i])) {
         const int a = rnd(10), b = rnd(10);
         tt::Rng r = rigged(a, b);
         tt::progressRoll(t, r, i);
@@ -62,8 +64,8 @@ int main(int, char** v) {
         statusLine(k, line, sizeof line);
         printf("%d %d %d %d %s %s", (int)k.kind, k.size, k.filled, (int)k.result,
                (clock ? tt::clockNames(n) : tt::trackNames(n))[k.name], line);
-        const auto rank = (tt::Rank)k.size;
-        if (!clock) printf(" %s: %d %s A MARK", tt::rankName(rank), tt::stepCount(rank), tt::stepUnit(rank));
+        noteLine(k, line, sizeof line);
+        if (!clock) printf(" %d%s%s %s", k.length, tt::hasRoll(k) ? " roll" : "", tt::canStretch(k) ? " key" : "", line);
         printf("|");
       }
       printf("\n");

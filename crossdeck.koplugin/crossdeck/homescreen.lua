@@ -45,12 +45,12 @@ local function status(id, s)
         -- The one nearest its end.
         local best, bestLeft
         for _, k in ipairs(s.clocks) do
-            local left = (k.kind == "clock" and k.size or Clocks.TICKS) - k.filled
+            local left = Clocks.room(k) - k.filled
             if k.kind == "track" then left = left / Clocks.RANK_TICKS[k.size + 1] end
             if not bestLeft or left < bestLeft then best, bestLeft = k, left end
         end
         if best.kind == "clock" then return Clocks.name(best) .. " " .. best.filled .. "/" .. best.size end
-        return Clocks.name(best) .. " " .. math.floor(best.filled / 4) .. "/10"
+        return Clocks.name(best) .. " " .. math.floor(best.filled / 4) .. "/" .. Clocks.length(best)
     elseif id == "prompts" then
         local p = s.prompts
         if p.last == "" then return "Your .txt decks" end

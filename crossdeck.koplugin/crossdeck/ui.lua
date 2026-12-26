@@ -433,10 +433,10 @@ end
 
 --- A track: ten boxes, each showing its ticks as the strokes of a box: one,
 -- two, three ticks as lines; four as a filled box.
-function Canvas:trackBoxes(x, y, w, h, ticks)
+function Canvas:trackBoxes(x, y, w, h, ticks, length)
     local gap = 4
     local bw = (w - 9 * gap) / 10
-    for b = 0, 9 do
+    for b = 0, length - 1 do
         local bx = x + b * (bw + gap)
         local k = ticks - b * 4
         if k >= 4 then
@@ -493,6 +493,13 @@ function UI.key(c, x, y, w, h, label, on, fn, sizes)
     local s = c:fit(label, w - 10, sizes or { UI.BUTTON, UI.TILE })
     c:text(x + 4, y, w - 8, h, label, s, { color = on and UI.WHITE or UI.BLACK })
     if fn then c:hot(x, y, w, h, fn) end
+end
+
+--- The same with nothing to do now: grey, and no tap.
+function UI.keyOff(c, x, y, w, h, label)
+    c:fill(x, y, w, h, UI.WHITE, 10)
+    c:stroke(x, y, w, h, 2, UI.GREY, 10)
+    c:text(x + 4, y, w - 8, h, label, c:fit(label, w - 10, { UI.BUTTON, UI.TILE }), { color = UI.GREY })
 end
 
 --- A section label with a rule running to the right edge.

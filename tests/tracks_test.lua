@@ -36,11 +36,14 @@ for _ = 1, 3 do Clocks.add(list, "track") end
 Clocks.add(list, "track", Clocks.DANGEROUS)
 local names = {}
 for i, t in ipairs(list) do names[i] = Clocks.name(t) end
-assert(table.concat(names, " ") == "PROJECT TASK VOW JOURNEY")
+assert(table.concat(names, " ") == "PROJECT TASK PROMISE VOW")
 Clocks.progressRoll(list[1])
 assert(list[1].result == nil and list[1].dice == nil)
 Clocks.progressRoll(list[4])
-assert(list[4].result)
+assert(list[4].result == nil and Clocks.note(list[4]) == "ROLL needs a full box")
+list[4].filled = 4
+Clocks.progressRoll(list[4], function(n) return n - 1 end)
+assert(Clocks.status(list[4]) == "MISS" and Clocks.note(list[4]) == "1 box vs 10 and 10")
 list[4].filled = 9
 for _ = 1, 3 do Clocks.cycleSize(list[4]) end
 assert(Clocks.sizeLabel(list[4]) == "EPIC" and list[4].result, "a roll stays from rank to rank")
@@ -58,9 +61,39 @@ local old = {
 }
 assert(Clocks.valid(old))
 local want = { { "ALARM", "SIZE 6", "2 OF 6" }, { "VOW", "DANGEROUS", "2 BOXES, 1 TICK" },
-    { "DEBT", "EPIC", "STRONG HIT: 10 vs 2, 9" }, { "FIGHT", "TROUBLESOME", "3 BOXES" } }
+    { "DEBT", "EPIC", "STRONG HIT" }, { "FIGHT", "TROUBLESOME", "3 BOXES" } }
 for i, w in ipairs(want) do
     assert(Clocks.name(old[i]) == w[1] and Clocks.sizeLabel(old[i]) == w[2] and Clocks.status(old[i]) == w[3])
 end
 assert(not Clocks.valid({ { kind = "track", size = 6, filled = 0, name = 0 } }), "a rank there is none of")
+assert(Clocks.fromSave(old) == old and Clocks.length(old[2]) == 10 and Clocks.note(old[3]) == "10 boxes vs 2 and 9")
+for _, t in ipairs(old) do assert(t.length == nil) end
+
+-- Length: 1 to 10, round both ways, never shorter than what is in it.
+list = Clocks.new()
+Clocks.add(list, "track", 2)
+k = list[1]
+assert(Clocks.length(k) == 10 and Clocks.hasRoll(k) and not Clocks.canRoll(k) and Clocks.canStretch(k))
+assert(Clocks.stretch(k, 1) and Clocks.length(k) == 1 and Clocks.stretch(k, -1) and Clocks.length(k) == 10)
+for _ = 1, 4 do assert(Clocks.stretch(k, 1)) end
+assert(k.length == 4 and not Clocks.hasRoll(k))
+for _ = 1, 6 do Clocks.tick(k, 1) end
+assert(k.filled == 16 and Clocks.isFull(k) and not Clocks.adjust(k, 1))
+Clocks.progressRoll(k)
+assert(k.result == nil and Clocks.adjust(k, -1) and k.filled == 15)
+assert(Clocks.stretch(k, -1) and Clocks.length(k) == 10 and Clocks.stretch(k, 1) and k.length == 4 and k.filled == 15)
+Clocks.stretch(k, -1)
+Clocks.progressRoll(k)
+assert(k.result and Clocks.stretch(k, -1) and k.length == 9 and k.result == nil)
+k.length, k.filled = nil, 37
+assert(not Clocks.canStretch(k) and not Clocks.stretch(k, 1) and not Clocks.stretch(k, -1))
+Clocks.add(list, "clock")
+assert(not Clocks.stretch(list[2], 1))
+-- Read back: a length that cannot be, or that is filled past, is ten boxes.
+local function read(length, filled, kind)
+    return Clocks.fromSave({ { kind = kind or "track", size = 4, filled = filled, name = 10, length = length } })[1]
+end
+assert(read(3, 11).length == 3 and Clocks.name(read(3, 11)) == "PROMISE")
+for _, bad in ipairs({ 0, 11, 2.5, "3" }) do assert(read(bad, 4).length == nil and read(bad, 4).filled == 4) end
+assert(read(2, 11).length == nil and read(3, 2, "clock").length == nil)
 print("tracks: ok")

@@ -47,8 +47,9 @@ All nine of CrossDeck's tabletop and story tools:
   starting value, and a name you type in (tap the name).
 - **Clocks**: up to four at once. Clocks of 4, 6 or 8 slices; plain tracks that
   move a box at a time; and Ironsworn progress tracks with a rank, MARK and a
-  progress roll. Each track says what a mark adds, and EDIT moves one by a
-  single box or tick.
+  progress roll. A track is 1 to 10 boxes of 4 ticks, says what a mark adds, and
+  has keys for a single tick; EDIT sets its length. The progress roll is for
+  tracks of 10 boxes with at least one full.
 - **Prompts**: decks of writing or play prompts from .txt files, dealt one at
   a time, in order or shuffled. See below.
 - **Turns**: initiative order for a fight or a scene. A card says whose turn it
